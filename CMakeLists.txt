@@ -12,12 +12,18 @@ set(DW_DIR  "${CMAKE_CURRENT_SOURCE_DIR}/DemonWare")
 
 include(cmake_files.cmake)
 
-# phys_gjk.cpp specific flag (experimental)
-set_source_files_properties(
-    "${SRC_DIR}/physics/phys_gjk.cpp"
-    PROPERTIES
-    COMPILE_OPTIONS "/arch:IA32"
-)
+# DirectX SDK (June 2010): -DDXSDK_DIR=<folder with Include\ and Lib\>, or the DXSDK_DIR environment variable
+# (the installer sets it), or the default install folder. An extracted copy of the SDK works too.
+if (NOT DXSDK_DIR)
+    if (DEFINED ENV{DXSDK_DIR})
+        set(DXSDK_DIR "$ENV{DXSDK_DIR}")
+    else()
+        set(DXSDK_DIR "C:/Program Files (x86)/Microsoft DirectX SDK (June 2010)")
+    endif()
+endif()
+if (NOT EXISTS "${DXSDK_DIR}/Include/d3dx9.h")
+    message(FATAL_ERROR "DirectX SDK (June 2010) not found at '${DXSDK_DIR}'. Install it or pass -DDXSDK_DIR=<folder>.")
+endif()
 
 # ----- Preprocessor Defines -----
 # Common to both Debug and Release
@@ -46,19 +52,28 @@ target_include_directories(KisakBlack PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src/li
 target_include_directories(KisakBlack PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src/libs/libtomcrypt-1.17/src/headers")
 target_include_directories(KisakBlack PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src/libs/libtommath-1.0")
 target_include_directories(KisakBlack PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src/libs/libvpx-1.5.0/include")
-target_include_directories(KisakBlack PUBLIC "C:\\Program Files (x86)\\Microsoft DirectX SDK (June 2010)\\Include")
+target_include_directories(KisakBlack PUBLIC "${DXSDK_DIR}/Include")
 
 # ----- Library directories -----
-target_link_directories(KisakBlack PUBLIC "C:\\Program Files (x86)\\Microsoft DirectX SDK (June 2010)\\Lib\\x86")
+target_link_directories(KisakBlack PUBLIC "${DXSDK_DIR}/Lib/x86")
 target_link_directories(KisakBlack PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src/libs/libvpx-1.5.0")
 target_link_directories(KisakBlack PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src/steam/redistributable_bin")
 target_link_directories(KisakBlack PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src/binklib")
 target_link_directories(KisakBlack PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src/nvapi")
 
 # Select the static CRT through CMake so the generator cannot append /MD after /MT.
-set_property(TARGET KisakBlack PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} /O2 /MP /W3 ${MSVC_WARNING_DISABLES} /permissive")
 set(CMAKE_CXX_FLAGS_DEBUG   "${CMAKE_CXX_FLAGS_DEBUG} /Od /MP /W3 ${MSVC_WARNING_DISABLES} /permissive")
+
+# ----- Physics: TreyBO (git submodule; `git submodule update --init`) -----
+if (NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/TreyBO/CMakeLists.txt")
+    message(FATAL_ERROR "TreyBO submodule is missing. Run: git submodule update --init")
+endif()
+set(TREYBO_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+set(TREYBO_BUILD_DEMO  OFF CACHE BOOL "" FORCE)
+add_subdirectory(TreyBO)
+set_property(TARGET KisakBlack treybo PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+target_link_libraries(KisakBlack PUBLIC treybo)
 
 if (MSVC AND WIN32 AND NOT MSVC_VERSION VERSION_LESS 142)
     target_link_options(KisakBlack PRIVATE $<$<CONFIG:Debug>:/INCREMENTAL>)

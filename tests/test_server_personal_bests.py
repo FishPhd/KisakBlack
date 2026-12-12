@@ -125,7 +125,7 @@ int main(){
 '''
 (out/'owner.cpp').write_text(source)
 stem=str(out/'owner')
-(out/'build.cmd').write_text('@echo off\ncall "C:\\Program Files\\Microsoft Visual Studio\\2022\\Community\\VC\\Auxiliary\\Build\\vcvarsall.bat" x86 -vcvars_ver=14.37 >nul\nif errorlevel 1 exit /b %errorlevel%\ncl /nologo /std:c++20 /O2 /fp:precise /MT /DKISAK_MP /EHsc /I. /Isrc /Isrc/libs /Isrc/universal '+stem+'.cpp /Fe'+stem+'.exe /Fo'+stem+'.obj >'+stem+'-build.log 2>&1\nexit /b %errorlevel%\n')
+(out/'build.cmd').write_text('@echo off\ncall "C:\\Program Files\\Microsoft Visual Studio\\2022\\Community\\VC\\Auxiliary\\Build\\vcvarsall.bat" x86 -vcvars_ver=14.37 >nul\nif errorlevel 1 exit /b %errorlevel%\ncl /nologo /std:c++20 /O2 /fp:precise /MT /DKISAK_MP /EHsc /I. /Isrc /Isrc/libs /Isrc/universal /ITreyBO '+stem+'.cpp /Fe'+stem+'.exe /Fo'+stem+'.obj >'+stem+'-build.log 2>&1\nexit /b %errorlevel%\n')
 compiled=subprocess.run(['cmd','/d','/c',str(out/'build.cmd')],capture_output=True)
 if compiled.returncode:raise RuntimeError((out/'owner-build.log').read_text())
 result=subprocess.run([str(out/'owner.exe')],capture_output=True,text=True);print(result.stdout,end='');print(result.stderr,end='')

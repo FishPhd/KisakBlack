@@ -260,7 +260,7 @@ def main():
     cpp, exe = args.out / "routing.cpp", args.out / "routing.exe"
     cpp.write_text(source)
     cmd = args.out / "build.cmd"
-    cmd.write_text(f'@echo off\ncall "{args.vcvars}" -vcvars_ver=14.37 >nul\nif errorlevel 1 exit /b %errorlevel%\nwhere cl >"{args.out / "compiler-path.txt"}"\nwhere link >"{args.out / "linker-path.txt"}"\ncl /nologo /std:c++20 /EHsc /O2 /fp:precise /MT /DKISAK_MP /I. /Isrc /Isrc/libs /Isrc/universal "{cpp}" /Fe"{exe}" /Fo"{args.out / "routing.obj"}" >"{args.out / "build.log"}" 2>&1\nexit /b %errorlevel%\n')
+    cmd.write_text(f'@echo off\ncall "{args.vcvars}" -vcvars_ver=14.37 >nul\nif errorlevel 1 exit /b %errorlevel%\nwhere cl >"{args.out / "compiler-path.txt"}"\nwhere link >"{args.out / "linker-path.txt"}"\ncl /nologo /std:c++20 /EHsc /O2 /fp:precise /MT /DKISAK_MP /I. /Isrc /Isrc/libs /Isrc/universal /ITreyBO "{cpp}" /Fe"{exe}" /Fo"{args.out / "routing.obj"}" >"{args.out / "build.log"}" 2>&1\nexit /b %errorlevel%\n')
     result = subprocess.run(["cmd", "/d", "/c", str(cmd)], cwd=ROOT)
     if result.returncode:
         raise RuntimeError((args.out / "build.log").read_text())

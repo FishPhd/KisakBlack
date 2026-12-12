@@ -50,6 +50,7 @@
 #include "cg_event.h"
 #include <game/g_load_utils.h>
 #include <stringed/stringed_hooks.h>
+#include <qcommon/common.h>
 
 cg_level_locals_t cg_level;
 cscr_data_t cg_scr_data;
@@ -1778,7 +1779,7 @@ void CScr_PlayLoopedFX()
 LABEL_13:
     Scr_GetVector(4u, pos, SCRIPTINSTANCE_CLIENT);
     Float = Scr_GetFloat(3u, SCRIPTINSTANCE_CLIENT);
-    period = (int)((float)(Float * 1000.0) + 9.313225746154785e-10);
+    period = SnapFloatToInt((float)(Float * 1000.0));
     if (period <= 0)
         CScr_FxParamError(localClientNum, 3, "playLoopedFx called with repeat < 0.001 seconds", fxId);
     if ((unsigned int)entId > 0x200
@@ -3208,7 +3209,7 @@ LABEL_4:
     }
     Scr_Error(SCRIPTINSTANCE_CLIENT, "Incorrect number of params.", 0);
 LABEL_10:
-    v1 = (int)((float)(1000.0 * fadetime) + 9.313225746154785e-10);
+    v1 = SnapFloatToInt((float)(1000.0 * fadetime));
     if ( v1 > 0 )
         SND_DeactivateEnvironmentEffects(priority, v1);
     else
@@ -3260,8 +3261,8 @@ $LN6_23:
             {
                 prio = 1;
             }
-            if ( (int)((float)(1000.0 * fadetime) + 9.313225746154785e-10) > 0 )
-                fademsec = (int)((float)(1000.0 * fadetime) + 9.313225746154785e-10);
+            if ( SnapFloatToInt((float)(1000.0 * fadetime)) > 0 )
+                fademsec = SnapFloatToInt((float)(1000.0 * fadetime));
             else
                 fademsec = 0;
             SND_SetEnvironmentEffects(prio, pszReverb, drylevel, wetlevel, fademsec);
@@ -3393,7 +3394,7 @@ void CScr_sin()
 
     //*((float *)&v1 + 1) = Scr_GetFloat(0, SCRIPTINSTANCE_CLIENT);
     //value = (float)(*((float *)&v1 + 1) * 0.017453292);
-    value = (float)(Scr_GetFloat(0, SCRIPTINSTANCE_CLIENT) * 0.017453292);
+    value = (float)(DEG2RAD(Scr_GetFloat(0, SCRIPTINSTANCE_CLIENT)));
     //__libm_sse2_sin(v1);
     //*(float *)&value = value;
     value = sin(value);
@@ -3407,7 +3408,7 @@ void CScr_cos()
 
     //*((float *)&v1 + 1) = Scr_GetFloat(0, SCRIPTINSTANCE_CLIENT);
     //value = (float)(*((float *)&v1 + 1) * 0.017453292);
-    value = (float)(Scr_GetFloat(0, SCRIPTINSTANCE_CLIENT) * 0.017453292);
+    value = (float)(DEG2RAD(Scr_GetFloat(0, SCRIPTINSTANCE_CLIENT)));
     //__libm_sse2_cos(v1);
     //*(float *)&value = value;
     value = cos(value);
@@ -3420,7 +3421,7 @@ void CScr_tan()
     float sinT; // [esp+18h] [ebp-8h]
     float cosT; // [esp+1Ch] [ebp-4h]
 
-    v0 = Scr_GetFloat(0, SCRIPTINSTANCE_CLIENT) * 0.017453292;
+    v0 = DEG2RAD(Scr_GetFloat(0, SCRIPTINSTANCE_CLIENT));
     cosT = cos(v0);
     sinT = sin(v0);
     if ( cosT == 0.0 )
@@ -3439,7 +3440,7 @@ void CScr_asin()
         Scr_Error(SCRIPTINSTANCE_CLIENT, va("%g out of range", x), 0);
     }
     //__libm_sse2_asin(v0);
-    Scr_AddFloat(asin(x) * 57.295776, SCRIPTINSTANCE_CLIENT);
+    Scr_AddFloat(RAD2DEG(asin(x)), SCRIPTINSTANCE_CLIENT);
 }
 
 void CScr_acos()
@@ -3453,7 +3454,7 @@ void CScr_acos()
         Scr_Error(SCRIPTINSTANCE_CLIENT, va("%g out of range", x), 0);
     }
     //__libm_sse2_acos(v0);
-    Scr_AddFloat(acos(x) * 57.295776, SCRIPTINSTANCE_CLIENT);
+    Scr_AddFloat(RAD2DEG(acos(x)), SCRIPTINSTANCE_CLIENT);
 }
 
 void CScr_atan()
@@ -3466,7 +3467,7 @@ void CScr_atan()
     //__libm_sse2_atan(v1);
     //*(float *)&v0 = v0;
     //Scr_AddFloat(*(float *)&v0 * 57.295776, SCRIPTINSTANCE_CLIENT);
-    Scr_AddFloat(atan(Scr_GetFloat(0, SCRIPTINSTANCE_CLIENT)) * 57.295776, SCRIPTINSTANCE_CLIENT);
+    Scr_AddFloat(RAD2DEG(atan(Scr_GetFloat(0, SCRIPTINSTANCE_CLIENT))), SCRIPTINSTANCE_CLIENT);
 }
 
 void CScr_abs()
@@ -5222,7 +5223,7 @@ void __cdecl CScr_PlayFX()
             if ( numParams > 5 )
             {
                 Float = Scr_GetFloat(5u, SCRIPTINSTANCE_CLIENT);
-                iTime = (int)((float)(Float * 1000.0) + 9.313225746154785e-10);
+                iTime = SnapFloatToInt((float)(Float * 1000.0));
             }
             CScr_SetFxAngles(2u, axis, angles);
             effectHandle = CScr_PlayFXInternal(localClientNum, fxId, angles, pos, iTime);
@@ -6522,7 +6523,7 @@ void __cdecl CScrCmd_Earthquake(scr_entref_t entref)
 
     scale = Scr_GetFloat(0, SCRIPTINSTANCE_CLIENT);
     Float = Scr_GetFloat(1u, SCRIPTINSTANCE_CLIENT);
-    duration = (int)((float)(Float * 1000.0) + 9.313225746154785e-10);
+    duration = SnapFloatToInt((float)(Float * 1000.0));
     Scr_GetVector(2u, source, SCRIPTINSTANCE_CLIENT);
     radius = Scr_GetFloat(3u, SCRIPTINSTANCE_CLIENT);
     CG_StartShakeCamera(entref.client, scale, duration, source, radius);
@@ -6615,8 +6616,8 @@ void __cdecl Byte4PackRgba(const float *from, unsigned __int8 *to)
     int v8; // [esp+58h] [ebp-38h]
     int v9; // [esp+78h] [ebp-18h]
 
-    if ( (int)((float)(255.0 * *from) + 9.313225746154785e-10) < 255 )
-        v9 = (int)((float)(255.0 * *from) + 9.313225746154785e-10);
+    if ( SnapFloatToInt((float)(255.0 * *from)) < 255 )
+        v9 = SnapFloatToInt((float)(255.0 * *from));
     else
         v9 = 255;
     if ( v9 > 0 )
@@ -6624,8 +6625,8 @@ void __cdecl Byte4PackRgba(const float *from, unsigned __int8 *to)
     else
         v5 = 0;
     *to = v5;
-    if ( (int)((float)(255.0 * from[1]) + 9.313225746154785e-10) < 255 )
-        v8 = (int)((float)(255.0 * from[1]) + 9.313225746154785e-10);
+    if ( SnapFloatToInt((float)(255.0 * from[1])) < 255 )
+        v8 = SnapFloatToInt((float)(255.0 * from[1]));
     else
         v8 = 255;
     if ( v8 > 0 )
@@ -6633,8 +6634,8 @@ void __cdecl Byte4PackRgba(const float *from, unsigned __int8 *to)
     else
         v4 = 0;
     to[1] = v4;
-    if ( (int)((float)(255.0 * from[2]) + 9.313225746154785e-10) < 255 )
-        v7 = (int)((float)(255.0 * from[2]) + 9.313225746154785e-10);
+    if ( SnapFloatToInt((float)(255.0 * from[2])) < 255 )
+        v7 = SnapFloatToInt((float)(255.0 * from[2]));
     else
         v7 = 255;
     if ( v7 > 0 )
@@ -6642,8 +6643,8 @@ void __cdecl Byte4PackRgba(const float *from, unsigned __int8 *to)
     else
         v3 = 0;
     to[2] = v3;
-    if ( (int)((float)(255.0 * from[3]) + 9.313225746154785e-10) < 255 )
-        v6 = (int)((float)(255.0 * from[3]) + 9.313225746154785e-10);
+    if ( SnapFloatToInt((float)(255.0 * from[3])) < 255 )
+        v6 = SnapFloatToInt((float)(255.0 * from[3]));
     else
         v6 = 255;
     if ( v6 > 0 )
@@ -6937,7 +6938,7 @@ void __cdecl CScr_GetLightFovInner(scr_entref_t entref)
     //__libm_sse2_acos(v2);
     //*(float *)&v1 = v1;
     //Scr_AddFloat((float)(*(float *)&v1 * 2.0) * 57.295776, SCRIPTINSTANCE_CLIENT);
-    Scr_AddFloat((float)(acos(pSelf->nextState.lerp.u.destructibleHit.modelState3) * 2.0) * 57.295776, SCRIPTINSTANCE_CLIENT);
+    Scr_AddFloat(RAD2DEG((float)(acos(pSelf->nextState.lerp.u.primaryLight.cosHalfFovInner) * 2.0)), SCRIPTINSTANCE_CLIENT);
 }
 
 void __cdecl CScr_GetLightFovOuter(scr_entref_t entref)
@@ -6977,7 +6978,7 @@ void __cdecl CScr_GetLightFovOuter(scr_entref_t entref)
     //__libm_sse2_acos(v2);
     //*(float *)&v1 = v1;
     //Scr_AddFloat((float)(*(float *)&v1 * 2.0) * 57.295776, SCRIPTINSTANCE_CLIENT);
-    Scr_AddFloat((float)(acos(pSelf->nextState.lerp.u.turret.ownerNum) * 2.0) * 57.295776, SCRIPTINSTANCE_CLIENT);
+    Scr_AddFloat(RAD2DEG((float)(acos(pSelf->nextState.lerp.u.primaryLight.cosHalfFovOuter) * 2.0)), SCRIPTINSTANCE_CLIENT);
 }
 
 void __cdecl CScr_SetLightFovRange(scr_entref_t entref)
@@ -7035,12 +7036,11 @@ void __cdecl CScr_SetLightFovRange(scr_entref_t entref)
         Scr_ParamError(0, "outer fov must be in the range of 1 to 136", SCRIPTINSTANCE_CLIENT);
     
     //__libm_sse2_cos(v2);
-    fovOuter = cos(fovOuter);
-    cosHalfFovOuter = (float)(fovOuter * 0.017453292) * 0.5;
+    cosHalfFovOuter = (float)cos((float)DEG2RAD(fovOuter) * 0.5f);
     if ( (float)(refLight->cosHalfFovOuter - 0.001) > cosHalfFovOuter )
         Scr_ParamError(0, "outer fov cannot be larger than the fov when the map was compiled", SCRIPTINSTANCE_CLIENT);
     if ( (float)(cosHalfFovOuter - 1.0) < 0.0 )
-        v8 = (float)(fovOuter * 0.017453292) * 0.5;
+        v8 = cosHalfFovOuter;
     else
         v8 = 1.0f;
     if ( (float)(refLight->cosHalfFovOuter - cosHalfFovOuter) < 0.0 )
@@ -7053,10 +7053,9 @@ void __cdecl CScr_SetLightFovRange(scr_entref_t entref)
         if ( fovInner < -0.001 || fovInner >= (float)(fovOuter + 0.001) )
             Scr_ParamError(1u, "inner fov must be in the range of 0 to outer fov", SCRIPTINSTANCE_CLIENT);
         //__libm_sse2_cos(v3);
-        fovInner = cos(fovInner);
-        cosHalfFovInner = (float)(fovInner * 0.017453292) * 0.5;
+        cosHalfFovInner = (float)cos((float)DEG2RAD(fovInner) * 0.5f);
         if ( (float)(cosHalfFovInner - 1.0) < 0.0 )
-            v7 = (float)(fovInner * 0.017453292) * 0.5;
+            v7 = cosHalfFovInner;
         else
             v7 = 1.0f;
         if ( (float)((float)(v6 + 0.001) - cosHalfFovInner) < 0.0 )

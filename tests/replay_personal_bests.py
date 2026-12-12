@@ -113,7 +113,7 @@ int main(int argc,char**argv){
 source=source.replace('REGIONS',','.join(f'{r}:{n}'for r,n in regions)).replace('FIXUPS',','.join(f'{a}:{b}'for a,b in fixups)).replace('image+COUNT',f'image+{COUNT}').replace('image+LIST',f'image+{LIST}')
 (out/'runner.cpp').write_text(source)
 stem=str(out/'runner')
-(out/'build.cmd').write_text('@echo off\ncall "C:\\Program Files\\Microsoft Visual Studio\\2022\\Community\\VC\\Auxiliary\\Build\\vcvarsall.bat" x86 -vcvars_ver=14.37 >nul\nif errorlevel 1 exit /b %errorlevel%\ncl /nologo /std:c++20 /O2 /fp:precise /MT /DNDEBUG /DKISAK_MP /EHsc /I. /Isrc /Isrc/libs /Isrc/universal '+stem+'.cpp /Fe'+stem+'.exe /Fo'+stem+'.obj >'+stem+'-build.log 2>&1\nexit /b %errorlevel%\n')
+(out/'build.cmd').write_text('@echo off\ncall "C:\\Program Files\\Microsoft Visual Studio\\2022\\Community\\VC\\Auxiliary\\Build\\vcvarsall.bat" x86 -vcvars_ver=14.37 >nul\nif errorlevel 1 exit /b %errorlevel%\ncl /nologo /std:c++20 /O2 /fp:precise /MT /DNDEBUG /DKISAK_MP /EHsc /I. /Isrc /Isrc/libs /Isrc/universal /ITreyBO '+stem+'.cpp /Fe'+stem+'.exe /Fo'+stem+'.obj >'+stem+'-build.log 2>&1\nexit /b %errorlevel%\n')
 compiled=subprocess.run(['cmd','/d','/c',str(out/'build.cmd')],capture_output=True)
 if compiled.returncode:raise RuntimeError((out/'runner-build.log').read_text())
 pairs=[(0,0),(1,0),(9,1),(0,1),(0x80000000,0),(0xffffffff,0),(0xffffffff,0x80000000),(0x7fffffff,0xffffffff),(0x80000000,0x7fffffff)]

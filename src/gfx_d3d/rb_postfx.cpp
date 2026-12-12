@@ -4,6 +4,7 @@
 #include "r_state.h"
 #include "rb_draw3d.h"
 #include "rb_backend.h"
+#include <qcommon/common.h>
 
 bool __cdecl RB_UsingDepthOfFieldFX(const GfxViewInfo *viewInfo)
 {
@@ -1500,11 +1501,11 @@ void __cdecl RB_PoisonFX(const GfxViewInfo *viewInfo)
     v22,
     (float)(1.0 / (float)(1.0 - v23)) * 0.5,
     (float)(1.0 / (float)(1.0 - v22)) * 0.5);
-  v3 = (float)(r_poisonFX_dvisionA->current.value * 0.017453292);
+  v3 = (float)DEG2RAD(r_poisonFX_dvisionA->current.value);
   __libm_sse2_cos(v10);
   *(float *)&v3 = v3;
   dvision0a = *(float *)&v3;
-  v4 = (float)(r_poisonFX_dvisionA->current.value * 0.017453292);
+  v4 = (float)DEG2RAD(r_poisonFX_dvisionA->current.value);
   __libm_sse2_sin(v11);
   *(float *)&v4 = v4;
   dvision0 = dvision0a * r_poisonFX_dvisionX->current.value;
@@ -1614,7 +1615,7 @@ void RB_PoisonFX(const GfxViewInfo *viewInfo)
         (1.0f / (1.0f - finalWarpY)) * 0.5f);
 
     /* double vision base direction */
-    dvisionPhase0 = r_poisonFX_dvisionA->current.value * (float)(M_PI / 180.0);
+    dvisionPhase0 = (float)DEG2RAD(r_poisonFX_dvisionA->current.value);
 
     dvisionX =
         cosf(dvisionPhase0) *
@@ -1630,12 +1631,12 @@ void RB_PoisonFX(const GfxViewInfo *viewInfo)
     if (((int)(time / 4.0f)) & 1)
         dvisionPhase0 = 0.0f;
     else
-        dvisionPhase0 = sinf(time * (float)M_PI) * 3.25f;
+        dvisionPhase0 = sinf((time / 4.0f) * (float)M_PI) * 3.25f;
 
     if (((int)(time / 2.0f)) & 1)
         dvisionPhase1 = 0.0f;
     else
-        dvisionPhase1 = sinf(time * (float)M_PI) * 3.75f;
+        dvisionPhase1 = sinf((time / 2.0f) * (float)M_PI) * 3.75f;
 
     /* final double vision offset */
     dvisionX =
@@ -2901,7 +2902,7 @@ void __cdecl RB_BlurScreen(const GfxViewInfo *viewInfo, float blurRadius)
   color = -1;
   if ( blurRadiusMin > blurRadius )
   {
-    HIBYTE(color) = (int)((float)((float)(blurRadius / blurRadiusMin) * 255.0) + 9.313225746154785e-10);
+    HIBYTE(color) = SnapFloatToInt((float)((float)(blurRadius / blurRadiusMin) * 255.0));
     blurRadius = 1440.0 / (float)gfxCmdBufSourceState.sceneViewport.height;
   }
   imageSurface = Image_GetSurface(gfxRenderTargets[R_RENDERTARGET_RESOLVED_SCENE].image);

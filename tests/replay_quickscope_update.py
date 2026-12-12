@@ -228,7 +228,7 @@ cpp = cpp.replace('REGIONS', regions).replace('FIXUPS', relocations)
 cpp = cpp.replace('v[11+i*3]', '(i==2?1:v[11+i*3])').replace('v[12+i*3]', '(i==2?19:v[12+i*3])')
 (out / 'runner.cpp').write_text(cpp)
 stem = str(out / 'runner')
-(out / 'build.cmd').write_text('@echo off\ncall "C:\\Program Files\\Microsoft Visual Studio\\2022\\Community\\VC\\Auxiliary\\Build\\vcvarsall.bat" x86 -vcvars_ver=14.37 >nul\ncl /nologo /std:c++20 /O2 /Gy /Gw /fp:precise /arch:SSE2 /DNDEBUG /DKISAK_MP /DWIN32 /EHsc /I. /Isrc /Isrc/libs /Isrc/universal '+stem+'.cpp /Fe'+stem+'.exe /Fo'+stem+'.obj /link /OPT:REF >'+stem+'-build.log 2>&1\nexit /b %errorlevel%\n')
+(out / 'build.cmd').write_text('@echo off\ncall "C:\\Program Files\\Microsoft Visual Studio\\2022\\Community\\VC\\Auxiliary\\Build\\vcvarsall.bat" x86 -vcvars_ver=14.37 >nul\ncl /nologo /std:c++20 /O2 /Gy /Gw /fp:precise /arch:SSE2 /DNDEBUG /DKISAK_MP /DWIN32 /EHsc /I. /Isrc /Isrc/libs /Isrc/universal /ITreyBO '+stem+'.cpp /Fe'+stem+'.exe /Fo'+stem+'.obj /link /OPT:REF >'+stem+'-build.log 2>&1\nexit /b %errorlevel%\n')
 compiled = subprocess.run(['cmd', '/d', '/c', str(out / 'build.cmd')], capture_output=True)
 if compiled.returncode:
     print((out / 'runner-build.log').read_text());sys.exit(2)

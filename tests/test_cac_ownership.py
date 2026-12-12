@@ -293,7 +293,7 @@ def main():
     cpp.write_text(build_harness(reference))
     exe = args.out / "ownership.exe"
     cmd = args.out / "build.cmd"
-    cmd.write_text(f'@echo off\ncall "{args.vcvars}" -vcvars_ver=14.37 >nul\nif errorlevel 1 exit /b %errorlevel%\ncl /nologo /std:c++20 /EHsc /O2 /fp:precise /DKISAK_MP /I. /Isrc /Isrc/libs /Isrc/universal "{cpp}" /Fe"{exe}" /Fo"{args.out / "ownership.obj"}" >"{args.out / "build.log"}" 2>&1\nexit /b %errorlevel%\n')
+    cmd.write_text(f'@echo off\ncall "{args.vcvars}" -vcvars_ver=14.37 >nul\nif errorlevel 1 exit /b %errorlevel%\ncl /nologo /std:c++20 /EHsc /O2 /fp:precise /DKISAK_MP /I. /Isrc /Isrc/libs /Isrc/universal /ITreyBO "{cpp}" /Fe"{exe}" /Fo"{args.out / "ownership.obj"}" >"{args.out / "build.log"}" 2>&1\nexit /b %errorlevel%\n')
     result = subprocess.run(["cmd", "/d", "/c", str(cmd)], cwd=ROOT)
     if result.returncode:
         raise RuntimeError((args.out / "build.log").read_text())

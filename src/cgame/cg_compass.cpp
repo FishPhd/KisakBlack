@@ -942,7 +942,7 @@ double __cdecl CG_FadeCompass(int localClientNum, int displayStartTime, CompassT
                          localClientNum,
                          hud_fade_compass,
                          displayStartTime,
-                         (int)((float)(hud_fade_compass->current.value * 1000.0) + 9.313225746154785e-10));
+                         SnapFloatToInt((float)(hud_fade_compass->current.value * 1000.0)));
 }
 
 double __cdecl CG_FadeCompassIcons(int localClientNum, bool ignoreGlobalScrambler)
@@ -1064,19 +1064,19 @@ void __cdecl CG_DrawPlayerPopUps(
                 y = rect->y;
                 if ( doSwing && swingLength && (float)((float)swingLength + 2500.0) > (float)ratio )
                 {
-                    v10 = (float)(yScale->popupRotationAngle * 0.017453292);
+                    v10 = (float)(DEG2RAD(yScale->popupRotationAngle));
                     __libm_sse2_cos(v14);
                     *(float *)&v10 = v10;
                     v19 = *(float *)&v10;
-                    v11 = (float)(COERCE_FLOAT(LODWORD(yScale->popupRotationAngle) ^ _mask__NegFloat_) * 0.017453292);
+                    v11 = (float)(DEG2RAD(COERCE_FLOAT(LODWORD(yScale->popupRotationAngle) ^ _mask__NegFloat_)));
                     __libm_sse2_sin(v15);
                     *(float *)&v11 = v11;
                     x = (float)((float)((float)((float)(1.0 - v19) * rotatedY) / 2.0) + rect->x) + (float)(*(float *)&v11 * v22);
-                    v12 = (float)(yScale->popupRotationAngle * 0.017453292);
+                    v12 = (float)(DEG2RAD(yScale->popupRotationAngle));
                     __libm_sse2_sin(v16);
                     *(float *)&v12 = v12;
                     v18 = *(float *)&v12;
-                    v13 = (float)(COERCE_FLOAT(LODWORD(yScale->popupRotationAngle) ^ _mask__NegFloat_) * 0.017453292);
+                    v13 = (float)(DEG2RAD(COERCE_FLOAT(LODWORD(yScale->popupRotationAngle) ^ _mask__NegFloat_)));
                     __libm_sse2_cos(v17);
                     *(float *)&v13 = v13;
                     y = (float)(rect->y - (float)((float)(v18 * rotatedY) / 2.0)) + (float)((float)(*(float *)&v13 * v22) - v22);
@@ -1177,7 +1177,7 @@ void CG_DrawPlayerPopUps(
         cgame->popupRotationAngle += cgame->popUpAngleDelta;
 
         const float angleRad =
-            cgame->popupRotationAngle * (float)(M_PI / 180.0);
+            (float)DEG2RAD(cgame->popupRotationAngle);
 
         const float cosA = cosf(angleRad);
         const float sinA = sinf(angleRad);
@@ -2558,8 +2558,7 @@ void __cdecl CG_CompassDrawPlayer(
 {
     float yawVector[2]; // [esp+30h] [ebp-58h] BYREF
     bool clipped; // [esp+3Bh] [ebp-4Dh]
-    float outClipped; // [esp+3Ch] [ebp-4Ch] BYREF
-    float v9; // [esp+40h] [ebp-48h]
+    float outClipped[2]; // [esp+3Ch] [ebp-4Ch] BYREF
     float xy[2]; // [esp+44h] [ebp-44h] BYREF
     const cg_s *cgameGlob; // [esp+4Ch] [ebp-3Ch]
     float angle; // [esp+50h] [ebp-38h]
@@ -2649,8 +2648,8 @@ void __cdecl CG_CompassDrawPlayer(
             angle = 0.0f;
         goto LABEL_25;
     }
-    outClipped = 0.0f;
-    v9 = 0.0f;
+    outClipped[0] = 0.0f;
+    outClipped[1] = 0.0f;
     CG_CompassUpYawVector(cgameGlob, yawVector);
     clipped = CG_WorldPosToCompass(
                             (CompassType)compassType,
@@ -2660,11 +2659,11 @@ void __cdecl CG_CompassDrawPlayer(
                             cgameGlob->refdef.vieworg,
                             cgameGlob->predictedPlayerState.origin,
                             0,
-                            &outClipped);
+                            outClipped);
     if ( !clipped || compassClampIcons->current.enabled )
     {
-        x = outClipped;
-        y = v9;
+        x = outClipped[0];
+        y = outClipped[1];
         if ( compassType || !compassRotation->current.enabled )
             angle = AngleNormalize360(cgameGlob->compassNorthYaw - cgameGlob->predictedPlayerEntity.nextState.lerp.apos.trBase[1]);
         else
@@ -3000,7 +2999,7 @@ void    CG_CompassDrawTickertape(
                             __libm_sse2_atan2(v12, v13);
                             *(float *)&v11 = v11;
                             textAlpha = AngleNormalize360(
-                                                        (float)((float)(*(float *)&v11 * 180.0) / 3.1415927)
+                                                        (float)RAD2DEG(*(float *)&v11)
                                                     - *(float *)(LODWORD(colorMod[2]) + 388504));
                             distWithRange = -AngleDelta(textAlpha, *(const float *)&objIdx);
                             if ( COERCE_FLOAT(LODWORD(nearestDistHeightDelta) ^ _mask__NegFloat_) <= distWithRange )
@@ -3187,7 +3186,7 @@ void CG_CompassDrawTickertape(
 
         float yaw =
             AngleNormalize360(
-                atan2f(delta[1], delta[0]) * (180.0f / M_PI)
+                RAD2DEG(atan2f(delta[1], delta[0]))
                 - cgame->compassNorthYaw);
 
         float angleDelta =

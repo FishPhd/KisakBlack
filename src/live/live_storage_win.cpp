@@ -1859,7 +1859,7 @@ void __cdecl SV_DWWriteClientStats(client_t *client)
                     fileInfo->fileOperationSucessFunction = (void (__cdecl *)(const int, void *))SV_DWWriteClientGlobalStatsSuccess;
                     fileInfo->ownerID = client->dw_userID;
                     checksum = (int *)client->globalStats;
-                    *(unsigned int *)client->globalStats = LiveStats_ChecksumGamerStats(&client->globalStats[4], 40164);
+                    *(unsigned int *)client->globalStats = LiveStats_ChecksumGamerStats(&client->globalStats[4], 40956);
                     clientnum = SV_GetClientNumForBdOnlineUserID(client->dw_userID);
                     clientxp = 0;
                     clientStableXP = 0;
@@ -2555,7 +2555,7 @@ void __cdecl SV_CACValidateWriteCAC(unsigned __int64 client, unsigned __int8 *ca
         fileInfo->ownerID = client;
         fileInfo->fileOperationSucessFunction = (void (__cdecl *)(const int, void *))SV_CACValidateWriteCACSuccess;
         fileInfo->fileOperationFailureFunction = (void (__cdecl *)(const int, void *))SV_CACValidateWriteCACFailure;
-        *(unsigned int *)cacblob = LiveStats_ChecksumGamerStats(cacblob + 4, 40164);
+        *(unsigned int *)cacblob = LiveStats_ChecksumGamerStats(cacblob + 4, 40956);
         LiveStorage_WriteDWUserFile(0, fileInfo, client);
     }
     else
@@ -2622,7 +2622,7 @@ void __cdecl SV_CACValidateWriteGlobal(unsigned __int64 client, unsigned __int8 
         fileInfo->ownerID = client;
         fileInfo->fileOperationSucessFunction = (void (__cdecl *)(const int, void *))SV_CACValidateWriteGlobalSuccess;
         fileInfo->fileOperationFailureFunction = (void (__cdecl *)(const int, void *))SV_CACValidateWriteGlobalFailure;
-        *(unsigned int *)globalblob = LiveStats_ChecksumGamerStats(globalblob + 4, 40164);
+        *(unsigned int *)globalblob = LiveStats_ChecksumGamerStats(globalblob + 4, 40956);
         LiveStorage_WriteDWUserFile(0, fileInfo, client);
     }
     else
