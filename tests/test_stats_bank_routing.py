@@ -148,6 +148,8 @@ static dvar_t training{},dedicatedSetting{},modDir{};
 const dvar_t *xblive_basictraining=&training,*dedicated=&dedicatedSetting,*fs_gameDirVar=&modDir;
 static int storageCalls=0,failures=0,checks=0,diagnostics=0;
 static bool signedIn=true,demonware=true,fetched=true,validated=true,validateResult=true;
+static bool localSession=false;
+bool TrainingProfile_IsLocal(int c){return c==0 && localSession;}
 static int validationCalls=0;
 #define CHECK(x) do {++checks;if(!(x)){++failures;fprintf(stderr,"FAIL line %d: %s\n",__LINE__,#x);}}while(0)
 bool Assert_MyHandler(const char*file,int line,int,const char*format,...){fprintf(stderr,"BLOCKED assertion %s:%d\n",file,line);std::abort();}
@@ -175,6 +177,11 @@ persistentStats *LiveStorage_GetStatsBuffer(int c,statsLocation location,bool ve
         ("src/ddl/ddl_buffer.cpp", ["DDL_Buffer_ReadHeader", "DDL_Buffer_WriteHeader", "DDL_Buffer_ReadBits", "DDL_Buffer_WriteBits"]),
         ("src/ddl/ddl_api.cpp", ["DDL_Reset", "DDL_MoveTo", "DDL_MoveToPath", "DDL_MoveToName", "DDL_MoveToIndex", "DDL_SetUserFlag", "DDL_GetUserFlag", "DDL_SetValueChanged", "DDL_IsStateReadyForIO", "DDL_WriteIntValueIfChanged", "DDL_WriteIntValueInternal", "DDL_ReadIntValueInternal", "DDL_ReadInt64ValueInternal", "DDL_ReadStringValueInternal", "DDL_ReadValueInternal", "DDL_GetValue", "DDL_SetInt", "DDL_GetInt"]),
         (live_source, ["LiveStats_CanPerformStatOperation", "LiveStats_GetIntPlayerStatInternal", "LiveStats_SetIntPlayerStatInternal", "LiveStats_GetIntPlayerStatFromBase", "LiveStats_GetIntPlayerStatFromForcedBase", "LiveStats_GetIntPlayerStat", "LiveStats_SetIntPlayerStat", "LiveStats_SetPlayerStat", "LiveStats_SetBasicTrainingState", "LiveStats_GetBasicTrainingState"]),
+    ]
+    defs += [
+        ("src/ddl/ddl_buffer.cpp", ["DDL_Buffer_ClearBits"]),
+        ("src/ddl/ddl_api.cpp", ["DDL_SetRawBytes"]),
+        (live_source, ["LiveStats_HexToDec", "LiveStats_ProcessStatChangedData", "LiveStats_SetStatChanged"]),
     ]
     source += "unsigned __int8 stringResult[68];\n"
     for path, symbols in defs:
@@ -240,6 +247,21 @@ int main(){
  fetched=false;CHECK(!LiveStats_CanPerformStatOperation(0));fetched=true;
  validated=false;validateResult=false;CHECK(!LiveStats_CanPerformStatOperation(0));CHECK(validationCalls==1);
  validateResult=true;CHECK(LiveStats_CanPerformStatOperation(0));CHECK(validationCalls==2);
+ signedIn=false;demonware=false;localSession=true;validated=true;
+ CHECK(LiveStats_CanPerformStatOperation(0));
+ fetched=false;CHECK(!LiveStats_CanPerformStatOperation(0));fetched=true;
+ validated=false;validateResult=false;CHECK(!LiveStats_CanPerformStatOperation(0));validated=true;
+ memset(&global,0,sizeof(global));
+ LiveStats_SetStatChanged(0,"00001ABCD");
+ CHECK(global.statsBuffer[sizeof(ddlBufferHeader_t)]==0xAB);
+ CHECK(global.statsBuffer[sizeof(ddlBufferHeader_t)+1]==0xCD);
+ snapshot=global;
+ LiveStats_SetStatChanged(0,"9FD81FFFF"); // first byte beyond the DDL payload
+ LiveStats_SetStatChanged(0,"0000Z1234");
+ LiveStats_SetStatChanged(0,"0000100");
+ CHECK(!memcmp(&global,&snapshot,sizeof(global)));
+ localSession=false;LiveStats_SetStatChanged(0,"000010000");
+ CHECK(!memcmp(&global,&snapshot,sizeof(global)));
  printf("checks=%d failures=%d\n",checks,failures);return failures?1:0;
 }
 '''

@@ -1,4 +1,6 @@
 #include "live_storage.h"
+#include "training_profile.h"
+#include <game_mp/g_main_mp.h>
 #include <qcommon/com_gamemodes.h>
 #include "live_stats.h"
 #include "live_storage_pub.h"
@@ -2057,6 +2059,8 @@ void __cdecl LiveStorage_BackupCorruptedStats(int controllerIndex, char *filenam
 
 void __cdecl LiveStorage_SetAllStatsNotFetched(int controllerIndex)
 {
+    if (controllerIndex == 0)
+        TrainingProfile_Reset();
     LiveStorage_SetStatsFetched(controllerIndex, STATS_LOCATION_FORCE_NORMAL, 0);
     LiveStorage_SetStatsFetched(controllerIndex, STATS_LOCATION_BACKUP, 0);
     LiveStats_SetBufferInitialised(controllerIndex, 0);
@@ -3967,6 +3971,7 @@ void __cdecl LiveStorage_ClearPlayerStats(int controllerIndex)
     {
         __debugbreak();
     }
+    TrainingProfile_Reset();
     memset(controllerNetworkData[controllerIndex].playerStats, 0, sizeof(playerNetworkData));
     controllerNetworkData[controllerIndex].fileOps = &controllerFileOps[controllerIndex];
 }
@@ -3996,10 +4001,17 @@ char __cdecl LiveStorage_Init()
     int i; // [esp+0h] [ebp-8h]
     int controllerIndex; // [esp+4h] [ebp-4h]
 
-    if ( !live_service->current.enabled )
+    if (!live_service->current.enabled && (IsDedicatedServer() || G_ExitAfterToolComplete()))
         return 0;
 
     LiveStats_Init();
+    static cmd_function_s readStatsCommand;
+    Cmd_AddCommandInternal("readStats", TrainingProfile_Read, &readStatsCommand);
+    if (!live_service->current.enabled)
+    {
+        LiveStorage_ClearPlayerStats(0);
+        return 0;
+    }
     LiveCombatRecord_Init();
 
     for ( controllerIndex = 0; controllerIndex < 1; ++controllerIndex )

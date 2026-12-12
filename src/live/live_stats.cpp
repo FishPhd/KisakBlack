@@ -1,4 +1,5 @@
 #include "live_stats.h"
+#include "training_profile.h"
 #include <universal/assertive.h>
 #include "live_storage.h"
 #include "live_win.h"
@@ -166,7 +167,8 @@ int __cdecl LiveStats_ValidateGlobalWithDDL(int controllerIndex)
 
 int __cdecl LiveStats_CanPerformStatOperation(int controllerIndex)
 {
-    if ( !Live_IsUserSignedInToLive() || !Live_IsUserSignedInToDemonware(controllerIndex) )
+    if (!TrainingProfile_IsLocal(controllerIndex)
+        && (!Live_IsUserSignedInToLive() || !Live_IsUserSignedInToDemonware(controllerIndex)))
         return 0;
     if ( LiveStorage_DoWeHaveCurrentStats(controllerIndex) )
     {
@@ -768,6 +770,11 @@ void __cdecl LiveStats_ProcessStatChangedData(
     int byteCount; // [esp+8h] [ebp-50h]
     char binaryData[68]; // [esp+10h] [ebp-48h] BYREF
 
+    // DDL_SetRawBytes addresses the payload after the DDL header.
+    if (size <= 0 || size > 16 || offset < 0
+        || offset > bufferSize - static_cast<int>(sizeof(ddlBufferHeader_t)) - size)
+        return;
+
     byteCount = 0;
     memset(binaryData, 0, 0x40u);
     for ( i = 0; i < 2 * size; ++i )
@@ -823,6 +830,8 @@ void __cdecl LiveStats_SetStatChanged(int controllerIndex, const char *hexMsg)
         runCount = 0;
         while ( i < strlen(hexMsg) )
         {
+            if (!((hexMsg[i] >= '0' && hexMsg[i] <= '9') || (hexMsg[i] >= 'A' && hexMsg[i] <= 'F')))
+                return;
             statChangeCommand[runCount] = hexMsg[i];
             if ( sizeFound && runCount == 2 * size - 1 )
             {

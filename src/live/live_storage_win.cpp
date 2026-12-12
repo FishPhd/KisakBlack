@@ -1,4 +1,7 @@
 #include "live_storage_win.h"
+#include "training_profile.h"
+#include <client/client.h>
+#include <demo/demo_common.h>
 
 #include <Windows.h>
 #include <universal/assertive.h>
@@ -293,6 +296,163 @@ static void __cdecl ResetCreateAClassNames(int controllerIndex)
     SetDvarFromLocString(controllerIndex, "prestigeclass5", (char*)"CLASS_PRESTIGE5");
 }
 
+namespace
+{
+    char trainingPath[MAX_PATH];
+    unsigned char lastTrainingSave[STATS_BUFFER_SIZE];
+    bool trainingReady;
+    bool trainingWritable;
+    bool trainingInitialized;
+
+    bool TrainingContext()
+    {
+        return !IsDedicatedServer() && !Demo_IsPlaying() && !*Dvar_GetString("fs_game")
+            && LiveStats_GetStatsDDL() && !Live_IsUserSignedInToDemonware(0);
+    }
+
+    bool ValidTrainingData(unsigned char *data)
+    {
+        return LiveStats_GetDDLHeaderVersion(data) == LiveStats_GetStatsDDL()->version
+            && LiveStats_GetBasicTrainingState(data) && !LiveStats_GetOnlineRankedState(data);
+    }
+}
+
+bool TrainingProfile_IsLocal(int controllerIndex)
+{
+    if (controllerIndex || !xblive_basictraining || !xblive_basictraining->current.enabled || !TrainingContext())
+        return false;
+    const auto state = CL_GetLocalClientConnectionState(0);
+    return state == CA_DISCONNECTED || state == CA_UICINEMATIC || state == CA_LOGO
+        || state == CA_CINEMATIC || Dvar_GetBool("sv_running");
+}
+
+static void ReadTrainingFile()
+{
+    if (!fs_homepath || !*fs_homepath->current.string)
+        return;
+    if (snprintf(trainingPath, sizeof(trainingPath), "%s\\training_mp.dat",
+            fs_homepath->current.string) >= sizeof(trainingPath))
+        return;
+
+    FILE *file = fopen(trainingPath, "rb");
+    trainingWritable = !file && errno == ENOENT;
+    if (!file)
+        return;
+    const bool valid = fread(lastTrainingSave, 1, STATS_BUFFER_SIZE, file) == STATS_BUFFER_SIZE
+        && fgetc(file) == EOF && !ferror(file)
+        && LiveStats_ValidateChecksum(lastTrainingSave, STATS_BUFFER_SIZE - 4)
+        && ValidTrainingData(lastTrainingSave);
+    fclose(file);
+    if (!valid)
+    {
+        Com_PrintWarning(16, "Invalid or incompatible training profile, preserving %s\n", trainingPath);
+        return;
+    }
+    persistentStats *stats = LiveStorage_GetStatsBuffer(0, STATS_LOCATION_BASICTRAINING, false);
+    memcpy(stats->statsBuffer, lastTrainingSave, STATS_BUFFER_SIZE);
+    trainingReady = trainingWritable = LiveStorage_ValidateWithDDL(0, STATS_LOCATION_BASICTRAINING);
+    if (trainingReady)
+    {
+        LiveStats_SetBufferInitialised(0, true);
+        LiveStorage_SetStatsFetched(0, STATS_LOCATION_BASICTRAINING, true);
+        LiveStorage_SetStatsChecksumValid(0, STATS_LOCATION_BASICTRAINING, true);
+        Com_Printf(16, "Loaded local Combat Training profile\n");
+    }
+}
+
+void TrainingProfile_Save()
+{
+    if (!trainingReady || !trainingWritable || !TrainingContext()
+        || !LiveStorage_DoWeHaveStats(0, STATS_LOCATION_BASICTRAINING))
+        return;
+    auto *data = LiveStorage_GetStatsBuffer(0, STATS_LOCATION_BASICTRAINING, false)->statsBuffer;
+    if (!ValidTrainingData(data) || !memcmp(data + 4, lastTrainingSave + 4, STATS_BUFFER_SIZE - 4))
+        return;
+
+    char temp[MAX_PATH];
+    if (snprintf(temp, sizeof(temp), "%s.tmp", trainingPath) >= sizeof(temp))
+        return;
+    unsigned char snapshot[STATS_BUFFER_SIZE];
+    memcpy(snapshot, data, sizeof(snapshot));
+    LiveStats_WriteChecksumToBuffer(snapshot, sizeof(snapshot));
+    FILE *file = fopen(temp, "wb");
+    if (file)
+    {
+        const bool written = fwrite(snapshot, 1, sizeof(snapshot), file) == sizeof(snapshot);
+        if (!fclose(file) && written && MoveFileExA(temp, trainingPath,
+                MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
+        {
+            memcpy(lastTrainingSave, snapshot, sizeof(snapshot));
+            Com_Printf(16, "Saved local Combat Training profile\n");
+            return;
+        }
+        DeleteFileA(temp);
+    }
+    Com_PrintWarning(16, "Could not save local Combat Training profile %s\n", trainingPath);
+}
+
+void TrainingProfile_Reset()
+{
+    if (!trainingInitialized)
+        return;
+
+    // The storage layer is about to invalidate controller zero's stats bank.
+    // Never reuse its save permissions or cached bytes for a later session.
+    TrainingProfile_Save();
+    trainingInitialized = false;
+    trainingReady = false;
+    trainingWritable = false;
+    trainingPath[0] = '\0';
+    memset(lastTrainingSave, 0, sizeof(lastTrainingSave));
+}
+
+void TrainingProfile_Read()
+{
+    if (!trainingInitialized && TrainingProfile_IsLocal(0))
+    {
+        ReadTrainingFile();
+        trainingInitialized = true;
+        if (!trainingReady)
+        {
+            LiveStorage_SetStatsFetched(0, STATS_LOCATION_BASICTRAINING, true);
+            LiveStats_InitStatsBuffer(0);
+            auto *data = LiveStorage_GetStatsBuffer(0, STATS_LOCATION_BASICTRAINING, false)->statsBuffer;
+            LiveStats_SetBasicTrainingState(data, true);
+            LiveStats_SetOnlineRankedState(data, false);
+            trainingReady = ValidTrainingData(data);
+            LiveStorage_SetStatsFetched(0, STATS_LOCATION_BASICTRAINING, trainingReady);
+        }
+        LiveStorage_InitCustomClassesNames();
+        TrainingProfile_Save();
+    }
+}
+
+void TrainingProfile_Frame()
+{
+    static DWORD lastCheck;
+    if (!trainingInitialized && xblive_basictraining && xblive_basictraining->current.enabled)
+        TrainingProfile_Read();
+    const DWORD now = GetTickCount();
+    if (trainingReady && now - lastCheck >= 2000)
+    {
+        lastCheck = now;
+        TrainingProfile_Save();
+    }
+}
+
+bool TrainingProfile_CopyToHost(unsigned char *destination)
+{
+    if (!trainingReady || !TrainingProfile_IsLocal(0)
+        || !LiveStorage_DoWeHaveStats(0, STATS_LOCATION_BASICTRAINING))
+        return false;
+    auto *data = LiveStorage_GetStatsBuffer(0, STATS_LOCATION_BASICTRAINING, false)->statsBuffer;
+    if (!ValidTrainingData(data))
+        return false;
+    memcpy(destination, data, STATS_BUFFER_SIZE);
+    LiveStats_WriteChecksumToBuffer(destination, STATS_BUFFER_SIZE);
+    return true;
+}
+
 void __cdecl LiveStorage_ReadStats(int __formal, bool validate, bool silent)
 {
 #ifdef KISAK_LIVE_SERVICE
@@ -353,7 +513,10 @@ void __cdecl LiveStorage_UploadStats()
     {
         if ( xblive_basictraining->current.enabled )
         {
-            LiveStorage_WriteBasicTrainingStats(0);
+            if (TrainingProfile_IsLocal(0))
+                TrainingProfile_Save();
+            else if (Live_IsUserSignedInToDemonware(0))
+                LiveStorage_WriteBasicTrainingStats(0);
             LiveStats_MakeStableStatsBuffer(0);
         }
         else

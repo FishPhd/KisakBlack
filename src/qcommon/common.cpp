@@ -1,4 +1,5 @@
 #include "common.h"
+#include <live/training_profile.h>
 
 #include <string.h>
 #include <universal/mem_userhunk.h>
@@ -783,6 +784,7 @@ void __cdecl    Com_Quit_f()
     GScr_Shutdown();
     if ( !com_errorEntered )
     {
+        TrainingProfile_Save();
         Com_ClearTempMemory();
         Sys_DestroySplashWindow();
         for ( localClientNum = 0; localClientNum < 1; ++localClientNum )
@@ -3164,6 +3166,7 @@ char Com_UpdateMenu()
 #if defined(KISAK_MP) && !defined(KISAK_DEDICATED) && !defined(__EMSCRIPTEN__)
     Com_OpenCombatTrainingOnBoot();
 #endif
+    TrainingProfile_Frame();
 
     int IsFullscreen; // eax
     uiMenuCommand_t MenuScreen; // eax

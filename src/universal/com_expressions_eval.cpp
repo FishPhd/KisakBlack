@@ -8571,12 +8571,16 @@ void __cdecl GetDStat(int localClientNum, itemDef_s *item, OperandStack *dataSta
 
     result.dataType = VAL_INT;
     result.internals.intVal = 0;
-#ifdef KISAK_LIVE
-    searchState = *LiveStats_GetRootDDLState();
-    GetOperandList(dataStack, &list);
-    if ( GetSearchState(&searchState, &list, 0) )
+    // Even an unavailable stat consumes its argument list. Otherwise nested
+    // expressions (notably the after-action table lookups) read the wrong list.
+    const bool havePath = GetOperandList(dataStack, &list) && list.operandCount > 0;
+    controllerIndex = Com_LocalClient_GetControllerIndex(localClientNum);
+    const bool canRead = havePath && LiveStorage_DoWeHaveCurrentStats(controllerIndex)
+        && LiveStats_CanPerformStatOperation(controllerIndex);
+    if (canRead)
+        searchState = *LiveStats_GetRootDDLState();
+    if (canRead && GetSearchState(&searchState, &list, 0))
     {
-        controllerIndex = Com_LocalClient_GetControllerIndex(localClientNum);
         if ( !searchState.member
             && !Assert_MyHandler(
                         "C:\\projects_pc\\cod\\codsrc\\src\\universal\\com_expressions_eval.cpp",
@@ -8604,7 +8608,6 @@ void __cdecl GetDStat(int localClientNum, itemDef_s *item, OperandStack *dataSta
             result.internals.intVal = LiveStats_GetDIntStat(controllerIndex, &searchState);
         }
     }
-#endif
     AddOperandToStack(dataStack, &result);
 }
 
