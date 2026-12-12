@@ -308,14 +308,15 @@ double __cdecl LinearTrackAngle(float tgt, float cur, float rate, float deltaTim
 
 double __cdecl DiffTrack(float tgt, float cur, float rate, float deltaTime)
 {
-    float step; // [esp+8h] [ebp-4h]
-
-    step = (float)(rate * (float)(tgt - cur)) * deltaTime;
-    if ( fabs(tgt - cur) <= 0.001 )
+    // BlackOpsMP 0x5603c0 rounds each SUBSS/MULSS to float, compares against
+    // the float epsilon, then adds the rounded step to cur in x87 PC=53.
+    volatile float difference = tgt - cur;
+    volatile float step = difference * rate;
+    step = step * deltaTime;
+    const float magnitude = fabsf(difference);
+    if ( !(magnitude > 0.001f) || fabsf(step) > magnitude )
         return tgt;
-    if ( fabs(step) <= fabs(tgt - cur) )
-        return cur + step;
-    return tgt;
+    return (double)step + (double)cur;
 }
 
 double __cdecl DiffTrackAngle(float tgt, float cur, float rate, float deltaTime)
@@ -609,7 +610,7 @@ void __cdecl RotatePointAroundVector(float *dst, const float *dir, const float *
     zrot[2][2] = 1.0;
     zrot[1][1] = 1.0;
     zrot[0][0] = 1.0;
-    rad = degrees * 0.01745329238474369;
+    rad = DEG2RAD(degrees);
     iassert(!isnan(rad));
 
     zrot[0][0] = cos(rad);
@@ -647,7 +648,7 @@ float __cdecl vectoyaw(const float *vec)
     else
     {
         v3 = atan2(vec[1], *vec);
-        yawa = v3 * 180.0 / 3.141592741012573;
+        yawa = RAD2DEG(v3);
         if (yawa < 0.0)
             v2 = 360.0;
         else
@@ -668,7 +669,7 @@ float __cdecl vectosignedyaw(const float *vec)
     else
     {
         v2 = atan2(vec[1], *vec);
-        yaw = v2 * 180.0 / 3.141592741012573;
+        yaw = RAD2DEG(v2);
         iassert(yaw >= -180);
         iassert(yaw <= 180);
     }
@@ -695,7 +696,7 @@ float __cdecl vectopitch(const float *vec)
         v6 = vec[1] * vec[1] + *vec * *vec;
         v4 = sqrt(v6);
         v3 = atan2(vec[2], v4);
-        pitcha = v3 * -180.0 / 3.141592741012573;
+        pitcha = RAD2DEG(-v3);
         if (pitcha < 0.0)
             v2 = 360.0;
         else
@@ -730,7 +731,7 @@ void __cdecl vectoangles(const float *vec, float *angles)
     else
     {
         v6 = atan2(vec[1], *vec);
-        yawa = v6 * 180.0 / 3.141592741012573;
+        yawa = RAD2DEG(v6);
         if (yawa < 0.0)
             v5 = 360.0;
         else
@@ -739,7 +740,7 @@ void __cdecl vectoangles(const float *vec, float *angles)
         v8 = vec[1] * vec[1] + *vec * *vec;
         v4 = sqrt(v8);
         v3 = atan2(vec[2], v4);
-        pitcha = v3 * -180.0 / 3.141592741012573;
+        pitcha = RAD2DEG(-v3);
         if (pitcha < 0.0)
             v2 = 360.0;
         else
@@ -765,7 +766,7 @@ void __cdecl YawVectors(float yaw, float *forward, float *right)
     float angle; // [esp+Ch] [ebp-8h]
     float sy; // [esp+10h] [ebp-4h]
 
-    angle = yaw * 0.01745329238474369;
+    angle = DEG2RAD(yaw);
     cy = cos(angle);
     sy = sin(angle);
     if (forward)
@@ -788,7 +789,7 @@ void __cdecl YawVectors2D(float yaw, float *forward, float *right)
     float angle; // [esp+Ch] [ebp-8h]
     float sy; // [esp+10h] [ebp-4h]
 
-    angle = yaw * 0.01745329238474369;
+    angle = DEG2RAD(yaw);
     cy = cos(angle);
     sy = sin(angle);
     if (forward)
@@ -1433,7 +1434,7 @@ void __cdecl VectorAngleMultiply(float *vec, float angle)
     float x; // [esp+10h] [ebp-8h]
     float y; // [esp+14h] [ebp-4h]
 
-    v2 = (float)(angle * 0.017453292);
+    v2 = (float)(DEG2RAD(angle));
     x = cos(v2);
     y = sin(v2);
     temp = (float)(*vec * x) - (float)(vec[1] * y);
@@ -1564,7 +1565,7 @@ void __cdecl QuatSlerp(const float *from, const float *to, float frac, float *re
     {
         v10 = acos(dot);
         v9 = sin(v10);
-        v8 = 1.0 - v10 * frac;
+        v8 = (1.0 - frac) * v10;
         v7 = sin(v8);
         scaleFrom = v7 / v9;
         v6 = v10 * frac;
@@ -1609,12 +1610,12 @@ double __cdecl RotationToYaw(const float *rot)
     v4 = ra * (rot[1] * *rot);
     v3 = 1.0 - ra * zz;
     v2 = atan2(v4, v3);
-    return (v2 * 57.2957763671875);
+    return (RAD2DEG(v2));
 }
 
 void __cdecl MatrixRotationZ(float (*mat)[3], float degree)
 {
-    float radians = degree * (3.14159265f / 180.0f);
+    float radians = DEG2RAD(degree);
     float s = sinf(radians);
     float c = cosf(radians);
 
@@ -1645,10 +1646,10 @@ static void RotateBasisAroundForward(const float forward[3], const float right_i
     float s = sinf(angle);
     float c = cosf(angle);
 
-    // rotatedRight = right*c - up*s
-    right_out[0] = right_in[0] * c - up_in[0] * s;
-    right_out[1] = right_in[1] * c - up_in[1] * s;
-    right_out[2] = right_in[2] * c - up_in[2] * s;
+    // The view basis uses -right before applying the roll rotation.
+    right_out[0] = -right_in[0] * c + up_in[0] * s;
+    right_out[1] = -right_in[1] * c + up_in[1] * s;
+    right_out[2] = -right_in[2] * c + up_in[2] * s;
 
     // rotatedUp = right*s + up*c
     up_out[0] = right_in[0] * s + up_in[0] * c;
@@ -1834,7 +1835,11 @@ double __cdecl AngleNormalize360(float angle)
 
 double __cdecl AngleDelta(float angle1, float angle2)
 {
-    return AngleNormalize180(angle1 - angle2);
+    // The original floors the unrounded turn product, then subtracts that
+    // whole-turn value from a separately rounded float copy.
+    const double turns = (static_cast<double>(angle1) - static_cast<double>(angle2)) * 0.0027777778f;
+    const float storedTurns = static_cast<float>(turns);
+    return (static_cast<double>(storedTurns) - floor(turns + 0.5)) * 360.0;
 }
 
 double __cdecl RadiusFromBounds(const float *mins, const float *maxs)
@@ -1909,50 +1914,17 @@ void __cdecl ExtendBounds(float *mins, float *maxs, const float *offset)
 
 void __cdecl ExpandBoundsToWidth(float *mins, float *maxs)
 {
-    float v2; // [esp+0h] [ebp-18h]
-    float diff; // [esp+4h] [ebp-14h]
-    float size_8; // [esp+14h] [ebp-4h]
-
-    if ( *maxs < *mins
-        && !Assert_MyHandler(
-                    "C:\\projects_pc\\cod\\codsrc\\src\\universal\\com_math.cpp",
-                    2489,
-                    0,
-                    "%s",
-                    "maxs[0] >= mins[0]") )
+    // BlackOpsMP 0x41f170: no cleared-bounds guard. The SUBSS/COMISS/JAE
+    // selection also chooses Y when the width difference is unordered.
+    const float widthX = maxs[0] - mins[0];
+    const float widthY = maxs[1] - mins[1];
+    const float height = maxs[2] - mins[2];
+    const float width = widthX - widthY >= 0.0f ? widthX : widthY;
+    if (width > height)
     {
-        __debugbreak();
-    }
-    if ( maxs[1] < mins[1]
-        && !Assert_MyHandler(
-                    "C:\\projects_pc\\cod\\codsrc\\src\\universal\\com_math.cpp",
-                    2490,
-                    0,
-                    "%s",
-                    "maxs[1] >= mins[1]") )
-    {
-        __debugbreak();
-    }
-    if ( maxs[2] < mins[2]
-        && !Assert_MyHandler(
-                    "C:\\projects_pc\\cod\\codsrc\\src\\universal\\com_math.cpp",
-                    2491,
-                    0,
-                    "%s",
-                    "maxs[2] >= mins[2]") )
-    {
-        __debugbreak();
-    }
-    size_8 = maxs[2] - mins[2];
-    if ( (float)((float)(*maxs - *mins) - (float)(maxs[1] - mins[1])) < 0.0 )
-        v2 = maxs[1] - mins[1];
-    else
-        v2 = *maxs - *mins;
-    if ( v2 > size_8 )
-    {
-        diff = (float)(v2 - size_8) * 0.5;
+        const float diff = (width - height) * 0.5f;
         mins[2] = mins[2] - diff;
-        maxs[2] = maxs[2] + diff;
+        maxs[2] = diff + maxs[2];
     }
 }
 
@@ -2178,12 +2150,12 @@ void __cdecl AxisToAngles(const float (*axis)[3], float *angles)
     right[0] = axis[1][0];
     right[1] = axis[1][1];
     right[2] = axis[1][2];
-    rad = -angles[1] * 0.01745329238474369;
+    rad = DEG2RAD(-angles[1]);
     fCos = cos(rad);
     fSin = sin(rad);
     temp = fCos * right[0] - fSin * right[1];
     right[1] = fSin * right[0] + fCos * right[1];
-    rada = -*angles * 0.01745329238474369;
+    rada = DEG2RAD(-*angles);
     fCos = cos(rada);
     fSin = sin(rada);
     right[0] = fSin * right[2] + fCos * temp;
@@ -2220,13 +2192,13 @@ void __cdecl Axis4ToAngles(const float (*axis)[4], float *angles)
     right[2] = (*axis)[6];
     right[3] = (*axis)[7];
     //rad = COERCE_FLOAT(*((unsigned int *)angles + 1) ^ _mask__NegFloat_) * 0.017453292;
-    rad = -angles[1] * 0.017453292;
+    rad = DEG2RAD(-angles[1]);
     fCos = cos(rad);
     fSin = sin(rad);
     temp = (float)(fCos * right[0]) - (float)(fSin * right[1]);
     right[1] = (float)(fSin * right[0]) + (float)(fCos * right[1]);
     //rada = COERCE_FLOAT(*(unsigned int *)angles ^ _mask__NegFloat_) * 0.017453292;
-    rada = -angles[0] * 0.017453292f;
+    rada = DEG2RAD(-angles[0]);
     fCos = cos(rada);
     fSin = sin(rada);
     right[0] = (float)(fSin * right[2]) + (float)(fCos * temp);
@@ -2662,7 +2634,7 @@ double __cdecl PitchForYawOnNormal(float fYaw, const float *normal)
     if ( normal[2] == 0.0 )
         return 270.0;
     v3 = atan((float)((float)((float)(*normal * forward[0]) + (float)(normal[1] * forward[1])) / normal[2]));
-    return v3 * 180.0 / 3.1415927;
+    return RAD2DEG(v3);
 }
 
 void __cdecl NearestPitchAndYawOnPlane(const float *angles, const float *normal, float *result)
@@ -3163,7 +3135,7 @@ void colorHueMatrix(float finalMatrix[4][4], float hue)
     float basis2[4][4];
     float tmp[4][4];
 
-    const float H = hue * (3.14159265358979323846f / 180.0f);
+    const float H = DEG2RAD(hue);
     const float s = sinf(H);
     const float c = cosf(H);
 
@@ -3185,11 +3157,11 @@ void colorHueMatrix(float finalMatrix[4][4], float hue)
 
     memset(rot, 0, sizeof(rot));
 
-    rot[0][0] = 1.0f;  // luma unaffected
+    rot[0][0] = c;
+    rot[0][1] = s;
+    rot[1][0] = -s;
     rot[1][1] = c;
-    rot[1][2] = -s;
-    rot[2][1] = s;
-    rot[2][2] = c;
+    rot[2][2] = 1.0f;
     rot[3][3] = 1.0f;
 
     memset(basis2, 0, sizeof(basis2));
@@ -3334,12 +3306,10 @@ float Vec3Normalize(float *v)
         float ilength; // [esp+Ch] [ebp-8h]
         float length; // [esp+10h] [ebp-4h]
 
-        length = sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+        // Preserve the original SSE accumulation order used by PM_Accelerate.
+        length = sqrtf((v[2] * v[2] + v[1] * v[1]) + v[0] * v[0]);
 
-        if (length > 0.0f)
-                ilength = (1.0f / length);
-        else
-                ilength = 1.0f;
+        ilength = 1.0f / (length <= 0.0f ? 1.0f : length);
 
         v[0] = v[0] * ilength;
         v[1] = v[1] * ilength;

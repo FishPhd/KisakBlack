@@ -384,7 +384,7 @@ void    CG_Vehicle_PreControllers(
     }
     if (!cent->vehicle->vehicle_cache && numWheels > 0)
     {
-        cent->vehicle->vehicle_cache = (vehicle_cache_t *)MT_Alloc(1928, 21, SCRIPTINSTANCE_SERVER);
+        cent->vehicle->vehicle_cache = (vehicle_cache_t *)MT_Alloc(sizeof(vehicle_cache_t), 21, SCRIPTINSTANCE_SERVER); // 1928 (0x788) in the original
         if (!cent->vehicle->vehicle_cache
             && !Assert_MyHandler(
                 "C:\\projects_pc\\cod\\codsrc\\src\\cgame\\cg_vehicle.cpp",
@@ -836,7 +836,7 @@ void    CG_Vehicle_PreControllers(
                     v32 = v6;
                     cent->pose.vehicle.wheelHeight[j] = v6;
                     rotation = wheel->m_wheel_pos;
-                    cent->pose.vehicle.nitrousWheelRotation[j] = rotation * 57.295776;
+                    cent->pose.vehicle.nitrousWheelRotation[j] = RAD2DEG(rotation);
                     if (cent->nitrousVeh->m_vehicle_info->type == 2 || (unsigned int)j > 1)
                     {
                         cent->pose.vehicle.nitrousWheelYaw[j] = 0.0f;
@@ -844,7 +844,7 @@ void    CG_Vehicle_PreControllers(
                     else
                     {
                         axis_loc = wheel->m_b1_wheel_axis_loc;
-                        Phys_NitrousVecToVec3(&axis_loc, axis_loc_vec3);
+                        Phys_NitrousVecToVec3(axis_loc,axis_loc_vec3);
                         vectoangles(axis_loc_vec3, angles_vec3);
                         cent->pose.vehicle.nitrousWheelYaw[j] = angles_vec3[1] - 90.0;
                     }

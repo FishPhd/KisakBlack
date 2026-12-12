@@ -355,6 +355,8 @@ void __cdecl DeathGrenadeDrop(gentity_s *self)
             grenadeWeaponIndex = self->client->ps.offHandIndex;
         else
             grenadeWeaponIndex = self->client->ps.weapon;
+        if (!grenadeWeaponIndex)
+            return;
         launchvel[0] = G_crandom();
         launchvel[1] = G_crandom();
         launchvel[2] = G_crandom();
@@ -448,7 +450,6 @@ void __cdecl G_DamageClient(
                 int timeOffset)
 {
     unsigned int NumWeapons; // eax
-    float v12; // [esp+0h] [ebp-4h]
 
     if ( targ->takedamage
         && damage > 0
@@ -496,8 +497,7 @@ void __cdecl G_DamageClient(
         }
         if ( mod != 7 )
         {
-            v12 = (float)damage;
-            damage = (int)(G_GetWeaponHitLocationMultiplier(hitLoc, weapon) * v12);
+            damage = (int)(G_GetWeaponHitLocationMultiplier(hitLoc, weapon) * damage);
         }
         if ( damage <= 0 )
             damage = 1;
@@ -555,7 +555,6 @@ void __cdecl G_DamageActor(
                 int timeOffset)
 {
     unsigned int NumWeapons; // eax
-    float v12; // [esp+0h] [ebp-4h]
 
     if ( targ->takedamage && damage > 0 && targ->actor->Physics.bIsAlive )
     {
@@ -598,8 +597,7 @@ void __cdecl G_DamageActor(
         }
         if ( mod != 7 )
         {
-            v12 = (float)damage;
-            damage = (int)(G_GetWeaponHitLocationMultiplier(hitLoc, weapon) * v12);
+            damage = (int)(G_GetWeaponHitLocationMultiplier(hitLoc, weapon) * damage);
         }
         if ( damage <= 0 )
             damage = 1;
@@ -883,12 +881,8 @@ double __cdecl CanDamage(
                 float *coneDirection,
                 int contentMask)
 {
-    float v7; // [esp+E4h] [ebp-134h] BYREF
-    float v8; // [esp+E8h] [ebp-130h]
-    float v9; // [esp+ECh] [ebp-12Ch]
-    float v10; // [esp+F0h] [ebp-128h] BYREF
-    float v11; // [esp+F4h] [ebp-124h]
-    float v12; // [esp+F8h] [ebp-120h]
+    float v7[3]; // [esp+E4h] [ebp-134h] BYREF
+    float v10[3]; // [esp+F0h] [ebp-128h] BYREF
     char success_1; // [esp+FFh] [ebp-119h]
     float *color_; // [esp+100h] [ebp-118h]
     float centerToCorner[3]; // [esp+104h] [ebp-114h]
@@ -900,9 +894,7 @@ double __cdecl CanDamage(
     float up[3]; // [esp+13Ch] [ebp-DCh] BYREF
     float radiusRight; // [esp+148h] [ebp-D0h]
     float absMins[3]; // [esp+14Ch] [ebp-CCh] BYREF
-    float v; // [esp+158h] [ebp-C0h] BYREF
-    float v25; // [esp+15Ch] [ebp-BCh]
-    float v26; // [esp+160h] [ebp-B8h]
+    float v[3]; // [esp+158h] [ebp-C0h] BYREF
     float dir[3]; // [esp+164h] [ebp-B4h] BYREF
     bool success; // [esp+173h] [ebp-A5h]
     const float *color; // [esp+174h] [ebp-A4h]
@@ -1018,12 +1010,12 @@ double __cdecl CanDamage(
             {
                 if ( coneDirection )
                 {
-                    v = dest[i][0] - *centerPos;
-                    v25 = dest[i][1] - centerPos[1];
-                    v26 = dest[i][2] - centerPos[2];
-                    Vec3Normalize(&v);
-                    if ( coneAngleCos > (float)((float)((float)(v * *coneDirection) + (float)(v25 * coneDirection[1]))
-                                                                        + (float)(v26 * coneDirection[2])) )
+                    v[0] = dest[i][0] - *centerPos;
+                    v[1] = dest[i][1] - centerPos[1];
+                    v[2] = dest[i][2] - centerPos[2];
+                    Vec3Normalize(v);
+                    if ( coneAngleCos > (float)((float)((float)(v[0] * *coneDirection) + (float)(v[1] * coneDirection[1]))
+                                                                        + (float)(v[2] * coneDirection[2])) )
                         continue;
                 }
             }
@@ -1124,12 +1116,12 @@ double __cdecl CanDamage(
                 {
                     if ( coneDirection )
                     {
-                        v10 = dest[i][0] - *centerPos;
-                        v11 = dest[i][1] - centerPos[1];
-                        v12 = dest[i][2] - centerPos[2];
-                        Vec3Normalize(&v10);
-                        if ( coneAngleCos > (float)((float)((float)(v10 * *coneDirection) + (float)(v11 * coneDirection[1]))
-                                                                            + (float)(v12 * coneDirection[2])) )
+                        v10[0] = dest[i][0] - *centerPos;
+                        v10[1] = dest[i][1] - centerPos[1];
+                        v10[2] = dest[i][2] - centerPos[2];
+                        Vec3Normalize(v10);
+                        if ( coneAngleCos > (float)((float)((float)(v10[0] * *coneDirection) + (float)(v10[1] * coneDirection[1]))
+                                                                            + (float)(v10[2] * coneDirection[2])) )
                         {
                             success_1 = 0;
                             color_ = (float *)colorOrange;
@@ -1147,12 +1139,12 @@ double __cdecl CanDamage(
             {
                 if ( coneDirection )
                 {
-                    v7 = dest[i][0] - *centerPos;
-                    v8 = dest[i][1] - centerPos[1];
-                    v9 = dest[i][2] - centerPos[2];
-                    Vec3Normalize(&v7);
-                    if ( coneAngleCos > (float)((float)((float)(v7 * *coneDirection) + (float)(v8 * coneDirection[1]))
-                                                                        + (float)(v9 * coneDirection[2])) )
+                    v7[0] = dest[i][0] - *centerPos;
+                    v7[1] = dest[i][1] - centerPos[1];
+                    v7[2] = dest[i][2] - centerPos[2];
+                    Vec3Normalize(v7);
+                    if ( coneAngleCos > (float)((float)((float)(v7[0] * *coneDirection) + (float)(v7[1] * coneDirection[1]))
+                                                                        + (float)(v7[2] * coneDirection[2])) )
                         continue;
                 }
             }
@@ -1370,8 +1362,7 @@ bool __cdecl G_WithinDamageRadius(const float *damageOrigin, float radiusSquared
 {
     float distSqrd; // [esp+4h] [ebp-4h]
 
-    if ( !ent && !Assert_MyHandler("C:\\projects_pc\\cod\\codsrc\\src\\game_mp\\g_combat_mp.cpp", 1405, 0, "%s", "ent") )
-        __debugbreak();
+    iassert(ent);
     distSqrd = G_GetRadiusDamageDistanceSquared(damageOrigin, ent);
     return radiusSquared > distSqrd;
 }
@@ -1381,22 +1372,22 @@ double __cdecl G_GetRadiusDamageDistanceSquared(const float *damageOrigin, genti
     int i; // [esp+8h] [ebp-10h]
     float v[3]; // [esp+Ch] [ebp-Ch]
 
-    if ( !ent && !Assert_MyHandler("C:\\projects_pc\\cod\\codsrc\\src\\game_mp\\g_combat_mp.cpp", 1373, 0, "%s", "ent") )
-        __debugbreak();
+    iassert(ent);
     if ( ent->r.bmodel )
     {
         for ( i = 0; i < 3; ++i )
         {
-            if ( ent->r.absmin[i] <= damageOrigin[i] )
+            if ( ent->r.absmin[i] > damageOrigin[i] )
             {
-                if ( damageOrigin[i] <= ent->r.absmax[i] )
-                    v[i] = 0.0f;
-                else
-                    v[i] = damageOrigin[i] - ent->r.absmax[i];
+                v[i] = ent->r.absmin[i] - damageOrigin[i];
+            }
+            else if ( damageOrigin[i] > ent->r.absmax[i] )
+            {
+                v[i] = damageOrigin[i] - ent->r.absmax[i];
             }
             else
             {
-                v[i] = ent->r.absmin[i] - damageOrigin[i];
+                v[i] = 0.0f;
             }
         }
     }
@@ -1406,7 +1397,7 @@ double __cdecl G_GetRadiusDamageDistanceSquared(const float *damageOrigin, genti
         v[1] = ent->r.currentOrigin[1] - damageOrigin[1];
         v[2] = ent->r.currentOrigin[2] - damageOrigin[2];
     }
-    return v[2] * v[2] + v[1] * v[1] + v[0] * v[0];
+    return (float)((float)(v[0] * v[0] + v[2] * v[2]) + v[1] * v[1]);
 }
 
 int __cdecl G_RadiusDamage(
@@ -1447,7 +1438,7 @@ int __cdecl G_RadiusDamage(
     if ( radius < 1.0 )
         radius = 1.0f;
     v18 = radius * radius;
-    v19 = 1.4142135 * radius;
+    v19 = 1.4142135f * radius;
     for ( i = 0; i < 3; ++i )
     {
         mins[i] = origin[i] - v19;

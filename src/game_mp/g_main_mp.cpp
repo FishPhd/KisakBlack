@@ -553,7 +553,8 @@ gclient_s *__cdecl G_GetPlayerState(unsigned int clientNum)
 
 int __cdecl G_GetClientSize()
 {
-    return 10720;
+    // BlackOpsMP 0x56a1e0 returns 0x2a28.
+    return sizeof(gclient_s);
 }
 
 void __cdecl G_FreeEntities(bool clearTargets)
@@ -699,7 +700,7 @@ void __cdecl    G_InitGame(int levelTime, int randomSeed, int restart, int regis
     PROF_SCOPED("G_InitGame");
 
     Com_Printf(15, "------- Game Initialization -------\n");
-    Com_Printf(15, "gamename: %s\n", "Call of Duty®");
+    Com_Printf(15, "gamename: %s\n", "Call of Dutyï¿½");
     Com_Printf(15, "gamedate: %s\n", "Nov    5 2010");
     Rope_InitRopes();
     Swap_Init();
@@ -853,7 +854,8 @@ void __cdecl    G_InitGame(int levelTime, int randomSeed, int restart, int regis
     level.num_entities = 44;
     level.firstFreeEnt = 0;
     level.lastFreeEnt = 0;
-    SV_LocateGameData(level.gentities, level.num_entities, 760, &level.clients->ps, 10720);
+    // BlackOpsMP 0x5f7087 registers the original client stride, 0x2a28.
+    SV_LocateGameData(level.gentities, level.num_entities, 760, &level.clients->ps, sizeof(gclient_s));
 
     G_ParseHitLocDmgTable();
     BG_LoadPenetrationDepthTable();
@@ -2507,9 +2509,8 @@ void __cdecl CheckVote()
     {
         if ( level.time - level.voteTime >= 0 )
         {
-            if ( level.voteYes <= (int)((float)((float)(level.numVotingClients - (level.voteNo + level.voteYes))
-                                                                                * g_voteAbstainWeight->current.value)
-                                                                + 0.4999999990686774)
+            if ( level.voteYes <= (int)ceilf((float)((float)(level.numVotingClients - (level.voteNo + level.voteYes))
+                                                                                * g_voteAbstainWeight->current.value))
                                                     + level.voteNo )
                 goto LABEL_11;
 LABEL_9:
@@ -3263,7 +3264,7 @@ void __cdecl G_ClientDoPerFrameNotifies(gentity_s *ent)
     }
     if ( client->ps.lastDtpEnd && client->ps.lastDtpEnd == client->ps.commandTime )
         Scr_Notify(ent, scr_const.dtp_end, 0);
-    if ( (client->ps.weaponstate == 6 || client->ps.weaponstate == 31) && client->ps.pm_type < 9 )
+    if ( (client->ps.weaponstate == 6 || client->ps.weaponstate == WEAPON_CONT_FIRE_LOOP) && client->ps.pm_type < 9 )
         v2 = DoPerFrameNotify(ent, 1, client->previouslyFiring, scr_const.begin_firing, scr_const.end_firing);
     else
         v2 = DoPerFrameNotify(ent, 0, client->previouslyFiring, scr_const.begin_firing, scr_const.end_firing);

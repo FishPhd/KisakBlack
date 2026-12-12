@@ -9,6 +9,7 @@
 #include <bgame/bg_misc.h>
 #include <client/splitscreen.h>
 #include <live/live_win.h>
+#include <live/live_steam.h>
 #include <cgame/cg_compass.h>
 #include <client/client.h>
 #include <bgame/bg_unlockable_items.h>
@@ -41,6 +42,7 @@
 #include <ui/ui_feeders.h>
 #include <cgame/cg_drawtools.h>
 #include <stringed/stringed_hooks.h>
+#include <qcommon/common.h>
 
 int s_indexToFunctionMap[1024];
 
@@ -7282,7 +7284,7 @@ void __cdecl GetCurrentWeapon(int localClientNum, itemDef_s *item, OperandStack 
     cgameGlob = CG_GetLocalClientGlobals(localClientNum);
     result.dataType = VAL_STRING;
     result.internals.intVal = (int)"";
-    if ( cgameGlob->predictedPlayerState.weaponstate < 20 || cgameGlob->predictedPlayerState.weaponstate > 25 )
+    if ( cgameGlob->predictedPlayerState.weaponstate < WEAPON_OFFHAND_INIT || cgameGlob->predictedPlayerState.weaponstate > WEAPON_OFFHAND_END )
         result.internals.intVal = (int)BG_WeaponName(cgameGlob->predictedPlayerState.weapon);
     else
         result.internals.intVal = (int)BG_WeaponName(cgameGlob->predictedPlayerState.offHandIndex);
@@ -8320,7 +8322,7 @@ void __cdecl IsSignedIn(int localClientNum, itemDef_s *item, OperandStack *dataS
     Operand result; // [esp+0h] [ebp-8h] BYREF
 
     ControllerIndex = Com_LocalClient_GetControllerIndex(localClientNum);
-    result.internals.intVal = 0;// Live_IsSignedIn(ControllerIndex);
+    result.internals.intVal = Dvar_GetBool("ui_offlinePlay") || LiveSteam_IsClientSignedInLocally();
     result.dataType = VAL_INT;
     if (uiscript_debug && uiscript_debug->current.integer)
         Expression_TraceInternal("IsSignedIn() = %i\n", result.internals.intVal);
@@ -8343,7 +8345,7 @@ void __cdecl IsSignedInToLive(int localClientNum, itemDef_s *item, OperandStack 
     Operand result; // [esp+0h] [ebp-8h] BYREF
 
     Com_LocalClient_GetControllerIndex(localClientNum);
-    result.internals.intVal = 0;// Live_IsSignedInToLive();
+    result.internals.intVal = Dvar_GetBool("ui_offlinePlay") || LiveSteam_IsClientSignedInOnline();
     result.dataType = VAL_INT;
     if (uiscript_debug && uiscript_debug->current.integer)
         Expression_TraceInternal("IsSignedInToLive() = %i\n", result.internals.intVal);
@@ -8422,6 +8424,18 @@ void __cdecl IsContentRatingAllowed(int localClientNum, itemDef_s *item, Operand
 
 void __cdecl IsDemonwareFetchingDone(int localClientNum, itemDef_s *item, OperandStack *dataStack)
 {
+#ifndef KISAK_LIVE
+    // The stock connecting popup waits on services this build does not run.
+    // Only bypass its UI gate; do not mark missing stats/playlists as fetched.
+    if (Dvar_GetBool("ui_offlinePlay"))
+    {
+        Operand offlineResult;
+        offlineResult.dataType = VAL_INT;
+        offlineResult.internals.intVal = 1;
+        AddOperandToStack(dataStack, &offlineResult);
+        return;
+    }
+#endif
     Operand result; // [esp+20h] [ebp-18h] BYREF
     bool isTimeSynced; // [esp+2Bh] [ebp-Dh]
     int controllerIndex; // [esp+2Ch] [ebp-Ch]
@@ -8557,12 +8571,16 @@ void __cdecl GetDStat(int localClientNum, itemDef_s *item, OperandStack *dataSta
 
     result.dataType = VAL_INT;
     result.internals.intVal = 0;
-#ifdef KISAK_LIVE
-    searchState = *LiveStats_GetRootDDLState();
-    GetOperandList(dataStack, &list);
-    if ( GetSearchState(&searchState, &list, 0) )
+    // Even an unavailable stat consumes its argument list. Otherwise nested
+    // expressions (notably the after-action table lookups) read the wrong list.
+    const bool havePath = GetOperandList(dataStack, &list) && list.operandCount > 0;
+    controllerIndex = Com_LocalClient_GetControllerIndex(localClientNum);
+    const bool canRead = havePath && LiveStorage_DoWeHaveCurrentStats(controllerIndex)
+        && LiveStats_CanPerformStatOperation(controllerIndex);
+    if (canRead)
+        searchState = *LiveStats_GetRootDDLState();
+    if (canRead && GetSearchState(&searchState, &list, 0))
     {
-        controllerIndex = Com_LocalClient_GetControllerIndex(localClientNum);
         if ( !searchState.member
             && !Assert_MyHandler(
                         "C:\\projects_pc\\cod\\codsrc\\src\\universal\\com_expressions_eval.cpp",
@@ -8581,7 +8599,7 @@ void __cdecl GetDStat(int localClientNum, itemDef_s *item, OperandStack *dataSta
         else if ( searchState.member->type == 3 )
         {
             result.dataType = VAL_STRING;
-            LODWORD(v3) = LiveStats_GetDInt64Stat(controllerIndex, &searchState);
+            v3 = LiveStats_GetDInt64Stat(controllerIndex, &searchState);
             result.internals.intVal = (int)va("%llu", v3);
         }
         else
@@ -8590,7 +8608,6 @@ void __cdecl GetDStat(int localClientNum, itemDef_s *item, OperandStack *dataSta
             result.internals.intVal = LiveStats_GetDIntStat(controllerIndex, &searchState);
         }
     }
-#endif
     AddOperandToStack(dataStack, &result);
 }
 
@@ -8757,7 +8774,7 @@ void __cdecl GetStatForFriendOrSelf(int localClientNum, itemDef_s *item, Operand
         else if ( searchState.member->type == 3 )
         {
             result.dataType = VAL_STRING;
-            LODWORD(v3) = LiveStats_GetDInt64StatFromForcedBase(controllerIndex, &searchState, (char *)buffer);
+            v3 = LiveStats_GetDInt64StatFromForcedBase(controllerIndex, &searchState, (char *)buffer);
             result.internals.intVal = (int)va("%llu", v3);
         }
         else
@@ -10679,9 +10696,9 @@ void __cdecl GetCurrentChallengeProgress(int localClientNum, itemDef_s *item, Op
         PlayerStatStringByKey = LiveStats_GetPlayerStatStringByKey(MP_PLAYERSTATSKEY_TIMEPLAYEDTOTAL);
         if ( !I_stricmp(PlayerStatStringByKey, name) )
         {
-            currMinutes = (int)((float)((float)challenge->currentValue / 60.0) + 9.313225746154785e-10);
+            currMinutes = SnapFloatToInt((float)((float)challenge->currentValue / 60.0));
             currTime = va("%id %ih %im", currMinutes / 1440, currMinutes % 1440 / 60, currMinutes % 60);
-            targetMinutes = (int)((float)((float)challenge->targetValue / 60.0) + 9.313225746154785e-10);
+            targetMinutes = SnapFloatToInt((float)((float)challenge->targetValue / 60.0));
             targetTime = va("%id %ih %im", targetMinutes / 1440, targetMinutes % 1440 / 60, targetMinutes % 60);
             result.internals.intVal = (int)va("%s / %s", currTime, targetTime);
             AddOperandToStack(dataStack, &result);
@@ -13367,7 +13384,7 @@ void __cdecl RPN_OP_MODULUS(int localClientNum, itemDef_s *item, OperandStack *d
     if ( data1.dataType == VAL_FLOAT )
     {
         data1.dataType = VAL_INT;
-        data1.internals.intVal = (int)(data1.internals.floatVal + 9.313225746154785e-10);
+        data1.internals.intVal = SnapFloatToInt(data1.internals.floatVal);
     }
     else if ( data1.dataType == VAL_STRING )
     {
@@ -13377,7 +13394,7 @@ void __cdecl RPN_OP_MODULUS(int localClientNum, itemDef_s *item, OperandStack *d
     if ( data2.dataType == VAL_FLOAT )
     {
         data2.dataType = VAL_INT;
-        data2.internals.intVal = (int)(data2.internals.floatVal + 9.313225746154785e-10);
+        data2.internals.intVal = SnapFloatToInt(data2.internals.floatVal);
     }
     else if ( data2.dataType == VAL_STRING )
     {

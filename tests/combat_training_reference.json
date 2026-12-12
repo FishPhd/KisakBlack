@@ -1,0 +1,2034 @@
+{
+  "reference_sha256": "17304fa6bf0eac57ac8da34c3d30b9106e6cc0d0263b0ce189b9bcd8c34675cc",
+  "image_base": "0x400000",
+  "functions": [
+    {
+      "name": "SV_BotThink",
+      "entry_rva": "0xdfe70",
+      "code": [
+        {
+          "rva": 917104,
+          "size": 741,
+          "sha256": "b89d2511411f242bb6ec3269efe1c40c7836083ee13218f954b9730f3c991237"
+        }
+      ],
+      "evidence": "Restored freeze mask0x14, use bit5, pending attack bit0, frozen weapon selection; guided-missile branch remains unqualified.",
+      "qualification": "instruction inspection; scoped behavioral replay only where stated"
+    },
+    {
+      "name": "Bot_UpdateMovement",
+      "entry_rva": "0x474440",
+      "code": [
+        {
+          "rva": 4670528,
+          "size": 217,
+          "sha256": "9c12bf1fc2f6372c33c77b9ec99164451108ce2d6c1037f29de820120e7a13ef"
+        }
+      ],
+      "evidence": "Retail has no developer movement-enable gate.",
+      "qualification": "instruction inspection; scoped behavioral replay only where stated"
+    },
+    {
+      "name": "Bot_UpdateCombat",
+      "entry_rva": "0x474a70",
+      "code": [
+        {
+          "rva": 4672112,
+          "size": 760,
+          "sha256": "bc0febf88c3073c1d71d14229d4fa64eaea49ef6b8c6ffcb184ac9a2c319fbbf"
+        }
+      ],
+      "evidence": "Retail melee precedes sight/health exits; reaction gate checks aimDownSight for non-dual weapons; raw states0 or28..30 enter attack input; no extra forced/random grenade selection in this attack block; flashbang clears grenade request flags; ordered greater reaction-distance branch includes unordered in near path.",
+      "qualification": "Original full-function instruction audit; deterministic attack-decision region and reaction-reset predicate have stated scoped native/Unicorn/production replay. Complete combat, timer assignments and CRT RNG sequencing remain unqualified.",
+      "reaction_reset_gate": {
+        "code": {
+          "rva": 4672394,
+          "size": 46,
+          "sha256": "f422f6a46b0c836238d32f2cf0650e2ede38b6e2332363fe295b395d5086586e"
+        },
+        "constant": {
+          "rva": 7088736,
+          "size": 4,
+          "sha256": "e00e5eb9444182f352323374ef4e08ebcb784725fdd4fd612d7730540b3e0c8c",
+          "hex": "0000803f"
+        },
+        "accept_rva": 4672440,
+        "reject_rva": 4672523,
+        "abi": "EAX=WeaponDef; EDI=PS/gclient(basePSoffset0); EBX=botInfo. Readsflags+45c bit20; dual+56a; aimDownSight+553; ADSfraction+168. Scoped predicate path only; no timer assignments/RNG/callees qualified.",
+        "cases": 768,
+        "before_mismatches": 48,
+        "after_mismatches": 0,
+        "qualification": "Unchanged original native region, independently qualified Unicorn and verbatim selected C++ predicate agree over flags/dual/aim/adsFireOnly and float-fraction corpus. Observes only reaction-reset branch, excludes assignments, RNG and callees.",
+        "historical_evidence_correction": "build-re/multiplayer/bot-combat-remaining-audit.json mislabeled original byte553 asadsFireOnly. Actual byte553 isaimDownSight; historical correction introducedfieldmismatch.",
+        "guards": "Entire PS/bot/weapon fixtures read-only in native andCPP; all Unicorn execute/read accesses declared, allwritesblocked"
+      }
+    },
+    {
+      "name": "Bot_UpdateMelee",
+      "entry_rva": "0x474650",
+      "code": [
+        {
+          "rva": 4671056,
+          "size": 186,
+          "sha256": "d1be6e8f3c20c513660b8d22e6f1a07f0a761a1021c3be59317b1875a415873b"
+        }
+      ],
+      "evidence": "3118 empty-clip native-original / qualified Unicorn / production C++ cases agree; nonempty-clip CRT RNG is outside that replay contract.",
+      "qualification": "instruction inspection; scoped behavioral replay only where stated"
+    },
+    {
+      "name": "Bot_UpdateGrenadeThrow",
+      "entry_rva": "0x474710",
+      "code": [
+        {
+          "rva": 4671248,
+          "size": 860,
+          "sha256": "2e7abf984daf986192af6d14978171fdc6abb29a7f21178486fab22fd0dd44d9"
+        }
+      ],
+      "evidence": "Retail has no developer fire-enable gate. Retail release VA874a48 clears both MSB-index command bits14/15, then bot grenade flags0xc00; preserve every other button.",
+      "qualification": "Original instruction audit only; complete trajectory, trace, random and grenade-timing dependencies remain unqualified."
+    },
+    {
+      "name": "SV_BotRegisterDvars",
+      "entry_rva": "0x4efc0",
+      "code": [
+        {
+          "rva": 323520,
+          "size": 1408,
+          "sha256": "65ed0e87a25320aa74f8c942ee5589e4bc7fa0b99a21fc5e4207902340caac21"
+        }
+      ],
+      "evidence": "sv_botMeleeDist default80, range0..256; developer gates absent.",
+      "qualification": "instruction inspection; scoped behavioral replay only where stated"
+    },
+    {
+      "name": "GScr_GetDStat",
+      "entry_rva": "0x44ad90",
+      "code": [
+        {
+          "rva": 4500880,
+          "size": 548,
+          "sha256": "e9fb23d081a1404b1b61f30bd29ac01989dd4fcfa5fb3874fa07000ccbc407d6"
+        }
+      ],
+      "evidence": "Local stat reading is not guarded by online-platform availability.",
+      "qualification": "instruction inspection; scoped behavioral replay only where stated"
+    },
+    {
+      "name": "SV_GetClientDInt64Stat",
+      "entry_rva": "0x1b1920",
+      "code": [
+        {
+          "rva": 1775904,
+          "size": 162,
+          "sha256": "c3686c5bbd2d263eaa5c8b3320e2ca9e49873cfb696ada45ae2c0341cc8100d4"
+        }
+      ],
+      "evidence": "Original preserves EDX:EAX, uses40960-byte stats buffers.",
+      "qualification": "instruction inspection; scoped behavioral replay only where stated"
+    },
+    {
+      "name": "LiveStats_GetDInt64Stat",
+      "entry_rva": "0x88110",
+      "code": [
+        {
+          "rva": 557328,
+          "size": 104,
+          "sha256": "76412950b621acda78fb5a44661e7178918cbcef0628030f675bc17008ded797"
+        }
+      ],
+      "evidence": "Original preserves EDX:EAX on successful DDL read.",
+      "qualification": "instruction inspection; scoped behavioral replay only where stated"
+    },
+    {
+      "name": "LiveStats_GetDInt64StatFromForcedBase",
+      "entry_rva": "0xec60",
+      "code": [
+        {
+          "rva": 60512,
+          "size": 39,
+          "sha256": "fa9b2b08a9438c65b25cf42137fecd5f2aa29b4cbc1d8a7a349fdb815377df23"
+        }
+      ],
+      "evidence": "Original preserves EDX:EAX on successful DDL read.",
+      "qualification": "instruction inspection; scoped behavioral replay only where stated"
+    },
+    {
+      "name": "LiveStats_ReadXUIDFromStats",
+      "entry_rva": "0x199930",
+      "code": [
+        {
+          "rva": 1677616,
+          "size": 87,
+          "sha256": "e2bb01dfd1eaf284cb2069f704716f40e12a49a535702e821833e7dfd55c011e"
+        }
+      ],
+      "evidence": "Original preserves EDX:EAX for PlayerXUID.",
+      "qualification": "instruction inspection; scoped behavioral replay only where stated"
+    },
+    {
+      "name": "DDL_Converter_CopyStates",
+      "entry_rva": "0x1254d0",
+      "code": [
+        {
+          "rva": 1201360,
+          "size": 233,
+          "sha256": "b74f21b876b68ee8c50d1f4ced440b74da1a7d67bc9e4c655e6abb74b394073e"
+        }
+      ],
+      "evidence": "Original pushes both EDX and EAX to DDL_SetInt64.",
+      "qualification": "instruction inspection; scoped behavioral replay only where stated"
+    },
+    {
+      "name": "LiveStorage_GetPersStatsBuffer",
+      "entry_rva": "0x50b8c0",
+      "code": [
+        {
+          "rva": 5290176,
+          "size": 149,
+          "sha256": "4d279b01db504bacd3a0db154360875d6e454d8ee6e8a5d3de45c4a2c2255fc8"
+        }
+      ],
+      "evidence": "Original data capacity0xa000; persistentStats stride0xa005, playerNetworkData stride0x3c024.",
+      "qualification": "instruction inspection; scoped behavioral replay only where stated"
+    },
+    {
+      "name": "CG_UpdateClientDobjPartBits",
+      "entry_rva": "0x3cea50",
+      "code": [
+        {
+          "rva": 3992144,
+          "size": 459,
+          "sha256": "6b5586a04c94bfd52e6d6268788811bcf67e87d641e4364f6441e567899bf56f"
+        }
+      ],
+      "evidence": "Original clientInfo stride0x5d0; corpse address=cgs+entityNum*0x5d0-0xa220=cgs.corpseinfo[entityNum-32].",
+      "qualification": "instruction inspection; scoped behavioral replay only where stated"
+    },
+    {
+      "name": "CG_Vehicle_DoControllers",
+      "entry_rva": "0x3dfcc0",
+      "code": [
+        {
+          "rva": 4062400,
+          "size": 1477,
+          "sha256": "4baae2baf0634a7bdb9a1f58d2c2618b367ddbafc781ef06fad9d1ce4e7a41ad"
+        },
+        {
+          "rva": 4063888,
+          "size": 1114,
+          "sha256": "8e92d35601c01d44bd2e8c00d3dc132341f08f48645f7fdd50b76a45cc194be1"
+        },
+        {
+          "rva": 4065008,
+          "size": 211,
+          "sha256": "d1bff53408201ee9488161b6a398853913410afb2e9cc7e44cd66dccb2219758"
+        }
+      ],
+      "evidence": "Restored main/gunner/minigun vectors and invalid-bone checks. Wheel suspension and nitrous transforms remain outside this change and are not fully qualified.",
+      "qualification": "instruction inspection; scoped behavioral replay only where stated"
+    },
+    {
+      "name": "GScr_AddSphereInfluencer",
+      "entry_rva": "0x60db0",
+      "code": [
+        {
+          "rva": 396720,
+          "size": 496,
+          "sha256": "c6bdd03249710110acf2cdb914d6a45ff688d16a9afe5ef82939038a9dfc8b32"
+        }
+      ],
+      "evidence": "Original accepts types0..7 despite its stale diagnostic text0..6; source MAX_INFLUENCER_TYPE is8 and backend already supports8 types.",
+      "qualification": "Original instruction inspection; full spawn-system behavior remains unqualified."
+    },
+    {
+      "name": "G_GetRadiusDamageDistanceSquared",
+      "entry_rva": "0x42f9d0",
+      "code": [
+        {
+          "rva": 4389328,
+          "size": 234,
+          "sha256": "f5dc911c008cc5bd05b9627a2c5bf1350c05f8f4a4d78d3132ffa1a4881860e1"
+        }
+      ],
+      "abi": "EAX=non-null gentity_s*, ECX=const float damageOrigin[3]*; XMM0 float32 return; no stack arguments/dependencies/globals",
+      "evidence": "Original (x*x+z*z)+y*y order, float32 intermediates and ordered min>origin / origin>max brush clipping, otherwise zero. Independent original sample changes strict within-radius decision by one float ULP.",
+      "qualification": "Native original capture and independently qualified Unicorn agree with selected production C++; full read-only entity/origin guards. Float projection does not establish public double ABI equivalence.",
+      "cases": 1576,
+      "before_mismatches": 46,
+      "after_mismatches": 0,
+      "coverage": "Complete original function, float32 result consumed by original callers; production double return explicitly projected to float, not compiled ABI equivalence. Canonical brush/nonbrush entities, raw float coordinates/bounds/radius including unsigned NaN payloads, infinities, signed zeros, finite rounding boundaries. Full entity and origin fixtures unchanged. Does not qualify complete G_RadiusDamage, damage falloff, traces or live combat.",
+      "regression": {
+        "capture_id": "5b7a1fe055cf32a9e6f958e169883c273b0efde1d76e6baad4d880832cc2a7b9",
+        "input_u32": [
+          0,
+          0,
+          0,
+          0,
+          3212836864,
+          3212836864,
+          3212836864,
+          1065353216,
+          1065353216,
+          1065353216,
+          1155348899,
+          1148184073,
+          1154689433,
+          1255327485,
+          3503093777,
+          2190322372
+        ],
+        "expected_u32": [
+          1255327486,
+          0,
+          0,
+          0
+        ],
+        "actual_u32_before_fix": [
+          1255327487,
+          0,
+          0,
+          0
+        ]
+      },
+      "release_code_parity": {
+        "change": "Retain diagnostics in Debug; omit assertion paths absent from the mapped original Release body. Arithmetic and state transitions unchanged.",
+        "compiled_selected_cpp_assertion_calls_before": 1,
+        "compiled_selected_cpp_assertion_calls_after": 0,
+        "after_native_mismatches": 0,
+        "scope": "Compiled selected-production replay function; extents include alignment; no byte equality claim."
+      }
+    },
+    {
+      "name": "G_WithinDamageRadius",
+      "entry_rva": "0x174390",
+      "code": [
+        {
+          "rva": 1524624,
+          "size": 33,
+          "sha256": "b820d2b71c31b583ee6fe51be8fe3a2a0c2b46ca827462d6134db7be5041a7d2"
+        },
+        {
+          "rva": 4389328,
+          "size": 234,
+          "sha256": "f5dc911c008cc5bd05b9627a2c5bf1350c05f8f4a4d78d3132ffa1a4881860e1"
+        }
+      ],
+      "abi": "cdecl stack+4 damageOrigin*, stack+8 radiusSquared float, stack+12 non-null entity*; EAX canonical0/1 (AL bool)",
+      "evidence": "Original (x*x+z*z)+y*y order, float32 intermediates and ordered min>origin / origin>max brush clipping, otherwise zero. Independent original sample changes strict within-radius decision by one float ULP.",
+      "qualification": "Native original capture and independently qualified Unicorn agree with selected production C++; full read-only entity/origin guards. Float projection does not establish public double ABI equivalence.",
+      "cases": 1576,
+      "before_mismatches": 37,
+      "after_mismatches": 0,
+      "coverage": "Complete original function, real radius-distance dependency and strict ordered radiusSquared>distance comparison. Canonical brush/nonbrush entities, raw float coordinates/bounds/radius including unsigned NaN payloads, infinities, signed zeros, finite rounding boundaries. Full entity and origin fixtures unchanged. Does not qualify complete G_RadiusDamage, damage falloff, traces or live combat.",
+      "regression": {
+        "capture_id": "37811260c027e3bd7a83e35870ecd5ce9887d0ddcb27a7faaa6aeff361e4b22a",
+        "input_u32": [
+          0,
+          0,
+          0,
+          0,
+          3212836864,
+          3212836864,
+          3212836864,
+          1065353216,
+          1065353216,
+          1065353216,
+          1155348899,
+          1148184073,
+          1154689433,
+          1255327487,
+          3953908883,
+          2327672097
+        ],
+        "expected_u32": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "actual_u32_before_fix": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "release_code_parity": {
+        "change": "Retain diagnostics in Debug; omit assertion paths absent from the mapped original Release body. Arithmetic and state transitions unchanged.",
+        "compiled_selected_cpp_assertion_calls_before": 2,
+        "compiled_selected_cpp_assertion_calls_after": 0,
+        "after_native_mismatches": 0,
+        "scope": "Compiled selected-production replay function; extents include alignment; no byte equality claim."
+      }
+    },
+    {
+      "name": "PM_Weapon_SharedFiringGate",
+      "entry_rva": "0x1cf667",
+      "code": [
+        {
+          "rva": 1898087,
+          "size": 30,
+          "sha256": "f21664c052fd5134151ba001aea0512f416264d75cf4cdb5688e13ec5767d626"
+        },
+        {
+          "rva": 1898127,
+          "size": 5,
+          "sha256": "14feab76d562f2a70fa74e7fec687bbf275cb3e4906414c995bcb53772c0a4a7"
+        }
+      ],
+      "stop_rva": "0x1cf685",
+      "abi": "Inline EBP=PS. Accepted native appendedRET consumes1slot; rejected actual4POP/RET consumes5slots. Unicorn stops before acceptedboundary, observes ESPdelta0/20. No firingcallee result supplied.",
+      "evidence": "Original checks pm_flags800, rawstate36 and eFlags2 bit40000000 before entering actual firingcall atstop1cf685.",
+      "qualification": "Bounded original instruction predicate; actual original epilogue stack effects observe branch result. Native capture, Unicorn and selected production expression agree. No firing callee is substituted.",
+      "coverage": "Only shared firing inhibition after successful ShouldBeFiring and false grenade-hold decision. Rawpm_flags/state/eFlags2 plus unrelated PSnoise. Read-onlyPSguards. Branch outcome observed through actual original epilogue stack consumption; no firing execution or fullPMWeapon claim.",
+      "cases": 2951,
+      "after_mismatches": 0,
+      "before_mismatches": 727,
+      "regression": {
+        "capture_id": "5314b4828b1029ee33df6e385a21606f76c6a0b2b3958e3682563b17e40759a6",
+        "input_u32": [
+          0,
+          0,
+          1073741824,
+          4171053146,
+          3711102053,
+          1961527093,
+          721909731,
+          3696687784,
+          4058503393,
+          1609507394,
+          1801547328,
+          3532813772,
+          3457029989,
+          3287667061,
+          2650497370,
+          2904357060
+        ],
+        "expected_u32": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "actual_u32_before_fix": [
+          1,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "name": "PM_Weapon_AirborneTVGate",
+      "entry_rva": "0x3c1563",
+      "code": [
+        {
+          "rva": 3937635,
+          "size": 21,
+          "sha256": "4138c5445239cb6007d590a54d21a1b18656d3e969723c3188ced4c162926487"
+        },
+        {
+          "rva": 3937600,
+          "size": 8,
+          "sha256": "ec9b347ce5ecf1794d0d52d4f0fecebf1fdd161e957cd4a4f1fdb6e342a7bebb"
+        }
+      ],
+      "stop_rva": "0x3c1578",
+      "abi": "Inline EDI=WeaponDef, ESI=PS. Accepted stop before firingammo; rejected actualfourPOP+36localbytes+RET consumes56stackbytes. Branch outcome from actualstackeffect, no fabricatedcallee.",
+      "evidence": "Original rejects guidedMissileType6 with groundEntityNum1023 before ammo/startfiring; allothercombinations reach acceptedboundary.",
+      "qualification": "Bounded original instruction predicate; actual original epilogue stack effects observe branch result. Native capture, Unicorn and selected production expression agree. No firing callee is substituted.",
+      "coverage": "Only airborne TVGUIDED gate after overheat gate before ammo. RawguidedMissileType/groundEntityNum and unrelatedPS/definitionnoise, fullimmutability. Does not qualify earlier firepreconditions, ammo path or completeFireWeapon.",
+      "cases": 416,
+      "after_mismatches": 0
+    },
+    {
+      "name": "PM_Weapon_FireWeapon_ammo_cost",
+      "qualification": "Original call-site instruction alignment; the previous CL_LocalClient_GetActiveCount helper unconditionally returns1, so this edit preserves behavior and is not a demonstrated ammo gameplay fix. Complete firing/ammo dependency replay remains unqualified.",
+      "evidence": "Original pushes literal1 in both ammo-use branches (VA7c1642 and7c1652). Current src/client/splitscreen.cpp helper also alwaysreturns1; replacing the calls aligns the call-site code.",
+      "code": [
+        {
+          "rva": 3937820,
+          "size": 66,
+          "sha256": "1f701815bdfce128f47e11c69f79eaec8a253d0bb292d315d4ce1b39c0c51f4a"
+        }
+      ]
+    },
+    {
+      "name": "Bot_AttackDecision",
+      "entry_rva": "0x474cb9",
+      "stop_rva": "0x474d2c",
+      "code": [
+        {
+          "rva": 4672697,
+          "size": 115,
+          "sha256": "7b663a904cf1b96b13f2007b9c67a27ec260ab8d023e2babd194937e0593c899"
+        },
+        {
+          "rva": 2572112,
+          "size": 35,
+          "sha256": "054fc7f231d0267e6cae0d819af5cbccbe22e717cf96479f012b7a471c212627"
+        }
+      ],
+      "constants": [
+        {
+          "rva": 7088736,
+          "size": 4,
+          "sha256": "e00e5eb9444182f352323374ef4e08ebcb784725fdd4fd612d7730540b3e0c8c"
+        },
+        {
+          "rva": 6378512,
+          "size": 4,
+          "sha256": "d388666e2351caf97e32db79dd5efdff3de2d4073eff49ef61edc7d7fd6a6250"
+        }
+      ],
+      "blocked_dependencies": [
+        {
+          "rva": 49520,
+          "size": 20,
+          "sha256": "b69da44ee34780770a24bb1418594a90d7ba8f8b8cd2974a12295fd0d3ecb08f",
+          "name": "random",
+          "reason": "Dual-wield CRT RNG is outside this deterministic attack-decision domain."
+        }
+      ],
+      "abi": "Inline EDI=playerState_s*, ESI=WeaponDef*, EBP=usercmd_s*, stack+0x10=PS; stop at0x874d2c before delay-update; real thiscall testBit consumes4 stackbytes.",
+      "coverage": "Deterministic bDualWield=false only; rawstates/allADSbits/bothcommandwords. Reaction,ammo,melee/grenade,delayupdates and stochastic firing excluded.",
+      "qualification": "4656 original native captures independently qualified by Unicorn and matched by the exact selected production attack compound. Both complete button words observed; full PS/definition preservation. Dual-wield CRT RNG, reaction/ammo/melee/grenade and fire-delay update excluded.",
+      "cases": 4656,
+      "after_mismatches": 0
+    },
+    {
+      "name": "Bot_GrenadeInRange",
+      "entry_rva": "0x472630",
+      "code": [
+        {
+          "rva": 4662832,
+          "size": 232,
+          "sha256": "5fa45e7cef46f70fb8cb163347142bf8103aaafa21f8e7d528a8f86f7acc2c69"
+        }
+      ],
+      "abi": "EDX angles*, ESI outPitch*, stack+4 rangefloat,stack+8 heightfloat,stack+12 WeaponDef*; ALbool",
+      "evidence": "Preserve original denominator-first discriminant association, rounded reciprocal multiplication, and float32 degree conversion. Keep original launch speed squared. Finite-input reachability boundaries change from a finite pre-atan ratio to the original NaN, which the existing post-atan guard rejects.",
+      "qualification": "Instruction audit plus unchanged-original Unicorn pre-atan execution compared against verbatim selected old/new production arithmetic compiled MSVC14.37 x86 SSE2 /O2 /fp:precise. All eight repaired ratios match original observations. No original native full-function capture; AngleVectors, atan and complete grenade trajectory remain unqualified.",
+      "regressions": [
+        {
+          "range_bits": "43e445be",
+          "height_bits": "c26ab6e5",
+          "gravity_bits": "44480000",
+          "iProjectileSpeed": 1600,
+          "original_unicorn_ratio_bits": "bd695015",
+          "compiled_cpp_before_bits": "bd695014",
+          "compiled_cpp_after_bits": "bd695015"
+        },
+        {
+          "range_bits": "437cf4bc",
+          "height_bits": "4331fa43",
+          "gravity_bits": "44480000",
+          "iProjectileSpeed": 1600,
+          "original_unicorn_ratio_bits": "3f442df8",
+          "compiled_cpp_before_bits": "3f442df9",
+          "compiled_cpp_after_bits": "3f442df8"
+        },
+        {
+          "range_bits": "449a3ff3",
+          "height_bits": "42d4602f",
+          "gravity_bits": "44480000",
+          "iProjectileSpeed": 1200,
+          "original_unicorn_ratio_bits": "3f05b954",
+          "compiled_cpp_before_bits": "3f05b955",
+          "compiled_cpp_after_bits": "3f05b954"
+        },
+        {
+          "range_bits": "43490682",
+          "height_bits": "415e37a4",
+          "gravity_bits": "44480000",
+          "iProjectileSpeed": 600,
+          "original_unicorn_ratio_bits": "3ea10cb8",
+          "compiled_cpp_before_bits": "3ea10cb7",
+          "compiled_cpp_after_bits": "3ea10cb8"
+        },
+        {
+          "range_bits": "43f4f2f0",
+          "height_bits": "c2c80000",
+          "gravity_bits": "42c80000",
+          "iProjectileSpeed": 200,
+          "original_unicorn_ratio_bits": "ffc00000",
+          "compiled_cpp_before_bits": "3f5105eb",
+          "compiled_cpp_after_bits": "ffc00000"
+        },
+        {
+          "range_bits": "42c3f58d",
+          "height_bits": "c2c80000",
+          "gravity_bits": "447a0000",
+          "iProjectileSpeed": 200,
+          "original_unicorn_ratio_bits": "ffc00000",
+          "compiled_cpp_before_bits": "3ed105eb",
+          "compiled_cpp_after_bits": "ffc00000"
+        },
+        {
+          "range_bits": "43eac982",
+          "height_bits": "c1a00000",
+          "gravity_bits": "43480000",
+          "iProjectileSpeed": 300,
+          "original_unicorn_ratio_bits": "ffc00000",
+          "compiled_cpp_before_bits": "3f75541e",
+          "compiled_cpp_after_bits": "ffc00000"
+        },
+        {
+          "range_bits": "4302fb5c",
+          "height_bits": "c1a00000",
+          "gravity_bits": "44480000",
+          "iProjectileSpeed": 300,
+          "original_unicorn_ratio_bits": "ffc00000",
+          "compiled_cpp_before_bits": "3f5be0b4",
+          "compiled_cpp_after_bits": "ffc00000"
+        }
+      ]
+    },
+    {
+      "name": "BurstFirePending",
+      "code": [
+        {
+          "rva": 3922352,
+          "size": 151,
+          "sha256": "fdf7a469165637974ccf143e9fb62d30182a7767809471ead7f57711c709ce78"
+        },
+        {
+          "rva": 1220592,
+          "size": 15,
+          "sha256": "19fb5a82735cb1c01b6ebce11a0be921f5dd283763da22ed1432b000ebebbb09"
+        },
+        {
+          "rva": 1389840,
+          "size": 12,
+          "sha256": "07e688f5ef5dc8a013734237c40042ae9edadb9651b52da43a98275581e5aa77"
+        },
+        {
+          "rva": 1583776,
+          "size": 58,
+          "sha256": "becada1776810a2da580381d676f9337f4bf446b03696ed5d40b6f64fd4360c3"
+        },
+        {
+          "rva": 640464,
+          "size": 17,
+          "sha256": "29843bd8d57f67f367b5eab9cd51dc1aff4090b718a7eed1834e3eca14da4797"
+        },
+        {
+          "rva": 637472,
+          "size": 46,
+          "sha256": "01a81111731a7bb11a146fdb3b1c32ecb25a9e28548ff44db7a1ef4eb9d8fc11"
+        },
+        {
+          "rva": 2095440,
+          "size": 90,
+          "sha256": "b9c01722f741bdbde4bb28cbcbfa6a609c61a47fa1f798609c6b4c54d00bb963"
+        }
+      ],
+      "abi": "ESI=playerState_s*, ALcanonicalbool; allsevenoriginalfunctions executeunmodified",
+      "coverage": "Complete original BurstFirePending with seven-function getter, reserve/clip ammo and bounded ShotLimit closure. Both hands and valid variant0/nonzero indices; raw fire types, shot/stack counts, signed reserve/clip values and slot boundaries. Full PS/assets/variant and jump tables immutable. Does not qualify firing callers, reload paths or live combat.",
+      "entry_rva": "0x3bd9b0",
+      "evidence": "Original selected-hand shot and ammo decisions independently decoded; all Burst and dependency instruction sites reached in unchanged-byte Unicorn smoke. No source fix inferred when comparisons agree.",
+      "cases": 4312,
+      "qualification": "Original native capture, independently qualified Unicorn and exact selected production agree; full fixture-preservation guards.",
+      "after_mismatches": 0
+    },
+    {
+      "name": "Bot_GrenadeRelease",
+      "code": [
+        {
+          "rva": 4672072,
+          "size": 19,
+          "sha256": "57c475e39be34d630e8cf1b89a7adcfb14ff28c82f3097c81ef8a9cbb409df81"
+        }
+      ],
+      "abi": "Inline EBX=usercmd_s*, EBP=bot_info_t*, no defined return; stop before enclosing ADS clear at0x874a5b. Commandword0 and flags16 are only permitted writes.",
+      "coverage": "Only accepted grenade-release body, all65536 raw flag words and command/noise fixtures; excludes pitch/state/cook/timer/RNG conditions and later ADS clear/return.",
+      "entry_rva": "0x474a48",
+      "evidence": "Original release body clears both MSB-index grenade command bits14/15 and only bot flag bits0xc00; raw16 flag preservation and full command word observation.",
+      "cases": 65834,
+      "stop_rva": "0x474a5b",
+      "qualification": "Original native capture, independently qualified Unicorn and exact selected production agree; full fixture-preservation guards.",
+      "after_mismatches": 0
+    },
+    {
+      "name": "G_DamageActor_HitMultiplier",
+      "code": [
+        {
+          "rva": 1272256,
+          "size": 17,
+          "sha256": "3782d57508659238fde1ab143c16da74c5620cb2c054c0be99e85e3cd250ebf4"
+        },
+        {
+          "rva": 1188192,
+          "size": 64,
+          "sha256": "3bf1fe6739c91cdb1fdd0331b924262872b4368df186e8a70b3ab804c37c6610"
+        },
+        {
+          "rva": 6078992,
+          "size": 28,
+          "sha256": "877fd9d649d643ae709ec26042f318da203b88ab0d697c0268b11c6447715707"
+        },
+        {
+          "rva": 1220592,
+          "size": 15,
+          "sha256": "19fb5a82735cb1c01b6ebce11a0be921f5dd283763da22ed1432b000ebebbb09"
+        }
+      ],
+      "abi": "Entry ESP points to pushed hitLoc and weapon0, original signed damage atESP+0x30. Complete real helper/x87 FIMUL/ftol2fast, stop after actual ADDESP8 and conversion; EAX signed result, ESP advanced8. CPUflag bound1; slow branch explicitly blocked.",
+      "coverage": "Only hit multiplier/conversion pipeline. Weapon0, valid hit locations, signed raw integer damage and finite float multiplier with both original and historical products int32-representable. Full multiplier/asset/CPU fixtures and unobserved caller frame guarded. Excludes entry gates, weapon-specific asset selection, damage clamp, script calls and full damage application.",
+      "entry_rva": "0x1369c0",
+      "evidence": "Original x87 FIMUL multiplies the signed integer damage directly; source float-narrowing changes integers above2^24. Real original hit-location lookup and fast integer conversion run unchanged; slow CPU path remains explicitly blocked.",
+      "cases": 3980,
+      "stop_rva": "0x1369d1",
+      "blocked_dependencies": [
+        {
+          "rva": 6079046,
+          "size": 117,
+          "sha256": "5333b186c02836974c6f792303aeb2c00d856316b93ccbbe65f51def6ae661b4",
+          "name": "ftol2_slow_conversion",
+          "reason": "CPU capability fixture1 selects original SSE2 conversion. Slow CRT conversion is outside this bounded pipeline."
+        }
+      ],
+      "qualification": "Original native capture independently qualified by Unicorn and matched by exact selected repaired production pipeline. Weapon0, CPUflag1 and representable integer products only; no whole damage-application equivalence.",
+      "before_mismatches": 1149,
+      "after_mismatches": 0,
+      "regression": {
+        "capture_id": "fbf59a963e1a98e86267049ecf63fcb4d0c98de10a62a3e2c1ceac3270858078",
+        "input_u32": [
+          16777217,
+          0,
+          1065353216,
+          3160489441,
+          435164581,
+          2783412368,
+          3394355112,
+          2545678175,
+          2037672573,
+          1741898720,
+          3240025379,
+          2855183856,
+          738772428,
+          2212031002,
+          3868106632,
+          1539124579
+        ],
+        "expected_u32": [
+          16777217,
+          0,
+          0,
+          0
+        ],
+        "actual_u32_before_fix": [
+          16777216,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "name": "G_DamageClient_HitMultiplier",
+      "code": [
+        {
+          "rva": 2200900,
+          "size": 17,
+          "sha256": "0ffdc58cfb5e5b7f64ffaf955972c1239e46c1348fdbd6c152105ee4cd700d17"
+        },
+        {
+          "rva": 1188192,
+          "size": 64,
+          "sha256": "3bf1fe6739c91cdb1fdd0331b924262872b4368df186e8a70b3ab804c37c6610"
+        },
+        {
+          "rva": 6078992,
+          "size": 28,
+          "sha256": "877fd9d649d643ae709ec26042f318da203b88ab0d697c0268b11c6447715707"
+        },
+        {
+          "rva": 1220592,
+          "size": 15,
+          "sha256": "19fb5a82735cb1c01b6ebce11a0be921f5dd283763da22ed1432b000ebebbb09"
+        }
+      ],
+      "abi": "Entry ESP points to pushed hitLoc and weapon0, original signed damage atESP+0x30. Complete real helper/x87 FIMUL/ftol2fast, stop after actual ADDESP8 and conversion; EAX signed result, ESP advanced8. CPUflag bound1; slow branch explicitly blocked.",
+      "coverage": "Only hit multiplier/conversion pipeline. Weapon0, valid hit locations, signed raw integer damage and finite float multiplier with both original and historical products int32-representable. Full multiplier/asset/CPU fixtures and unobserved caller frame guarded. Excludes entry gates, weapon-specific asset selection, damage clamp, script calls and full damage application.",
+      "entry_rva": "0x219544",
+      "evidence": "Original x87 FIMUL multiplies the signed integer damage directly; source float-narrowing changes integers above2^24. Real original hit-location lookup and fast integer conversion run unchanged; slow CPU path remains explicitly blocked.",
+      "cases": 3980,
+      "stop_rva": "0x219555",
+      "blocked_dependencies": [
+        {
+          "rva": 6079046,
+          "size": 117,
+          "sha256": "5333b186c02836974c6f792303aeb2c00d856316b93ccbbe65f51def6ae661b4",
+          "name": "ftol2_slow_conversion",
+          "reason": "CPU capability fixture1 selects original SSE2 conversion. Slow CRT conversion is outside this bounded pipeline."
+        }
+      ],
+      "qualification": "Original native capture independently qualified by Unicorn and matched by exact selected repaired production pipeline. Weapon0, CPUflag1 and representable integer products only; no whole damage-application equivalence.",
+      "before_mismatches": 1149,
+      "after_mismatches": 0,
+      "regression": {
+        "capture_id": "910f7cda973b0df64ef5883efeb75b3629e89f60a0379098fce3d84a6d5bf97f",
+        "input_u32": [
+          16777217,
+          0,
+          1065353216,
+          3160489441,
+          435164581,
+          2783412368,
+          3394355112,
+          2545678175,
+          2037672573,
+          1741898720,
+          3240025379,
+          2855183856,
+          738772428,
+          2212031002,
+          3868106632,
+          1539124579
+        ],
+        "expected_u32": [
+          16777217,
+          0,
+          0,
+          0
+        ],
+        "actual_u32_before_fix": [
+          16777216,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "name": "G_RadiusDamage_Padding",
+      "code": [
+        {
+          "rva": 71034,
+          "size": 8,
+          "sha256": "2cec36c73885918973bdf87b5cbc642b6938f5d748fee533c1e06b47c21bd1b8"
+        }
+      ],
+      "constants": [
+        {
+          "rva": 6995120,
+          "size": 4,
+          "sha256": "9c16095ed50248c0e1658be07f5bafe5dc11382843a99c6fb3a87c141808ceeb"
+        }
+      ],
+      "abi": "Inline XMM0 floatradius, XMM0 floatpadding result; no dependency/stack effect.",
+      "coverage": "Only original broadphase scalar padding multiplication after radius clamp. Finite input radius>=1, raw float boundaries including finite overflow; source assignment extracted verbatim. Neither complete bounds generation, entity queries nor full radius damage are qualified.",
+      "evidence": "Original MULSS uses float constant3fb504f3; reconstructed double literal changes rounded bounds at ordinary radii10/150.",
+      "entry_rva": "0x1157a",
+      "cases": 717,
+      "before_mismatches": 111,
+      "after_mismatches": 0,
+      "qualification": "Original native capture, independently qualified Unicorn and exact selected repaired production expression agree. Full original caller equivalence is not claimed.",
+      "regression": {
+        "capture_id": "159e061b32c57b5fa97d2d867d63468c35db3696dddb000bf89fa1c2c0c6cbde",
+        "input_u32": [
+          1065353220,
+          329733231,
+          1869242306,
+          2102437544,
+          2889232587,
+          255720259,
+          2779495130,
+          3212914225,
+          607480217,
+          1827178111,
+          4039988807,
+          3617778339,
+          1383337272,
+          3285310449,
+          2486652157,
+          346429332
+        ],
+        "expected_u32": [
+          1068827897,
+          0,
+          0,
+          0
+        ],
+        "actual_u32_before_fix": [
+          1068827896,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "name": "Bot_ForwardMovementDot",
+      "code": [
+        {
+          "size": 76,
+          "sha256": "fd46f02068c5877e34b43f885fb96217b95de6e086179722a213a3b9b22091a6",
+          "rva": 4656157
+        }
+      ],
+      "constants": [
+        {
+          "rva": 6954224,
+          "size": 16,
+          "sha256": "c66856d3622ef1af1acca8762554ca873b9ea946fc38967d2d42caba297dc8d7"
+        },
+        {
+          "rva": 7088736,
+          "size": 4,
+          "sha256": "e00e5eb9444182f352323374ef4e08ebcb784725fdd4fd612d7730540b3e0c8c"
+        }
+      ],
+      "abi": {
+        "entry": "VA870c1d immediately after actual AngleVectors returns",
+        "ESI": "Address with velocity float words at+30/+34/+38",
+        "ESP": "Frame base S with forwardX/Y/Z at S+10/S+14/S+18 and harness return at S+1c. Frame words0..f are scratch and not read by region.",
+        "return_value": "AL canonical bool; high EAX undefined",
+        "epilogue": "At870c4e addsESP10; both returns addESPC thenRET. FinalESP=S+20. No register restoration required; region does not change ESI.",
+        "native_entry": "Synthesize [28 frame bytes,harness-return] and JMP to region instead of an ordinary CALL. Actual original RET consumes harness-return after original addESP10/addESPC. No code rewriting needed.",
+        "reads": "velocity30..3b, stack forwardX/Y/Z, pinned abs-mask16bytes and float1.0",
+        "writes": "No memory writes; AL/XMM0/XMM1 scratch results only",
+        "dependencies": "No calls/indirect flow in bounded region. Constants only."
+      },
+      "coverage": "Only post-AngleVectors dot/fabs/strictthreshold region; velocity3/forward3 raw float bits. Full PS and forward/frame immutable; exact original RET/ESP contract. No full movement helper, flag/grenade gates, trigonometry or live gameplay claim.",
+      "evidence": "Original post-AngleVectors dot accumulates Y+Z thenX before strict absolute>1 predicate; exact selected source historically accumulated X+Y thenZ. Full original helper and compiled source differ at ordinary5-degree slow movement, with matching forward-vector bits.",
+      "entry_rva": "0x470c1d",
+      "cases": 1134,
+      "before_mismatches": 42,
+      "after_mismatches": 0,
+      "qualification": "Original native capture, independently qualified Unicorn and exact selected repaired production expression agree. Full original caller equivalence is not claimed.",
+      "regression": {
+        "capture_id": "76585be7d4ffad21388d3c495077a841df9dfaee7e7452e0091c19b069bac88b",
+        "input_u32": [
+          1066758490,
+          1086324838,
+          1090094485,
+          1065225775,
+          1035063507,
+          3182591669,
+          3503093777,
+          2190322372,
+          2663959672,
+          2577274012,
+          3953908883,
+          2327672097,
+          2920879481,
+          3578142137,
+          148043803,
+          4134419898
+        ],
+        "expected_u32": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "actual_u32_before_fix": [
+          1,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "name": "ScrCmd_IsTouchingVolume",
+      "entry_rva": "0x43f7b0",
+      "code": [
+        {
+          "rva": 4454320,
+          "size": 253,
+          "sha256": "12494045ccd7633627efbe9acf73dab0cd6afbe8bf33d028a81ed4fbfa460e9a"
+        }
+      ],
+      "mapping_evidence": "Original script method registration points directly to this body; audited every branch and original call signature.",
+      "contract": {
+        "registration_va": "0xbf5dc8",
+        "parameters": [
+          "origin vector0",
+          "relative mins vector1",
+          "relative maxs vector2"
+        ],
+        "calls": [
+          "GetEntity validation inline",
+          "Scr_GetVector 0,1,2",
+          "ExpandBoundsToWidth41f170",
+          "SV_EntityContact449cc0(mins,maxs,entity)",
+          "Scr_AddInt49f830"
+        ],
+        "qualification": "Full instruction audit; script VM and physics integration unqualified."
+      },
+      "before": "Assertion-only stub; no script result or requested operation.",
+      "qualification": "Original instruction audit plus native game compile. Full script VM/physics execution remains unqualified."
+    },
+    {
+      "name": "Scr_PlayerBulletTrace",
+      "entry_rva": "0x4436e0",
+      "code": [
+        {
+          "rva": 4470496,
+          "size": 683,
+          "sha256": "a56db9d9612e979b73d0783faee19e48747331a7a1ab1b1fe779e53a7125dc60"
+        }
+      ],
+      "mapping_evidence": "Original script method registration points directly to this body; audited every branch and original call signature.",
+      "contract": {
+        "registration_va": "0xbf4dd4",
+        "parameters": [
+          "start vector0",
+          "end vector1",
+          "testtype/pointer2",
+          "ignored entity fetched3 if test passes"
+        ],
+        "mask": "0x2000000",
+        "priority_map_va": "0xbf3e64",
+        "priority_map_sha256": "ea9f723360d56c0d8afb7426396a89b6ea11448209da88f731a9f5d5d54179bd",
+        "outputs": [
+          "fraction",
+          "position",
+          "entity/undefined world1022 or none1023",
+          "normal",
+          "surfacetype"
+        ],
+        "qualification": "Full instruction audit of all branches, including no-hit direction normalization and original parameter2/3 asymmetry. No full VM/physics replay."
+      },
+      "before": "Assertion-only stub; no script result or requested operation.",
+      "qualification": "Original instruction audit plus native game compile. Full script VM/physics execution remains unqualified."
+    },
+    {
+      "name": "PlayerCmd_IsInMoveMode",
+      "entry_rva": "0x42a360",
+      "code": [
+        {
+          "rva": 4367200,
+          "size": 78,
+          "sha256": "76bbf7e268ebf828922000e0f009a20052b458c21cd7ddbb56f0ffc2f9ceaf40"
+        }
+      ],
+      "mapping_evidence": "Original script method registration points directly to this body; audited every branch and original call signature.",
+      "contract": {
+        "registration_va": "0xac5dcc",
+        "behavior": "Validate entity/player, Scr_AddInt(0). Original does not test a move mode or read a parameter.",
+        "qualification": "Complete original instruction audit, no live script VM execution."
+      },
+      "before": "Assertion-only stub; no script result or requested operation.",
+      "qualification": "Original instruction audit plus native game compile. Full script VM/physics execution remains unqualified."
+    },
+    {
+      "name": "PlayerCmd_SetTurrentHint",
+      "entry_rva": "0x42e5e0",
+      "code": [
+        {
+          "rva": 4384224,
+          "size": 122,
+          "sha256": "4867621fcc756ee65147a100cf3c0f4c015d88e1be27c23e681ffe33afb57497"
+        }
+      ],
+      "mapping_evidence": "Original script method registration points directly to this body; audited every branch and original call signature.",
+      "contract": {
+        "registration_va": "0xac6300",
+        "behavior": "Validate entity/player; Scr_GetInt0; nonzero clearsPSweapFlags800000,zero sets it.",
+        "qualification": "Full method instruction audit; separate native replay qualifies only the post-Scr_GetInt flag update."
+      },
+      "before": "Assertion-only stub; no script result or requested operation.",
+      "qualification": "Original instruction audit plus native game compile. Full script VM/physics execution remains unqualified."
+    },
+    {
+      "name": "PlayerCmd_TurretHintFlag",
+      "code": [
+        {
+          "rva": 4384324,
+          "size": 22,
+          "sha256": "ae23ce68613b53610427970179d5cbc726a3b3e2dd344c672f1b37562c13c775"
+        }
+      ],
+      "constants": [],
+      "abi": {
+        "entry": "ESI points to player state, EAX is the already converted script integer",
+        "stack": "[saved ESI,return]; actual POP ESI and RET consume8bytes",
+        "output": "weapFlags at PS+10; all remaining bytes unchanged"
+      },
+      "coverage": "Original integer flag branch after Scr_GetInt returns, including both original epilogues. Does not qualify entity validation or the script VM integer conversion.",
+      "evidence": "Registered setturrethint method at82e5e0 clears weapFlags bit800000 for any nonzero integer and sets it for zero. Reconstructed method was an assertion-only stub.",
+      "entry_rva": "0x42e644",
+      "cases": 436,
+      "after_mismatches": 0,
+      "qualification": "Original native capture, qualified Unicorn and selected production post-Scr_GetInt flag update agree; full script method is not replay-qualified."
+    },
+    {
+      "name": "PM_Weapon_ReloadRequestGate",
+      "code": [
+        {
+          "rva": 3932916,
+          "size": 91,
+          "sha256": "f4f0253999e9c74afccfe6cf148c502ec4a64267505b303cfce6dad32eceee9c"
+        },
+        {
+          "rva": 2572112,
+          "size": 35,
+          "sha256": "054fc7f231d0267e6cae0d819af5cbccbe22e717cf96479f012b7a471c212627"
+        }
+      ],
+      "constants": [],
+      "globals": [],
+      "abi": "Inline EAX=pm_flags, ESI=PS, stack+28=pm; EBX requestbool observed atstop, PSweapFlags mutation. Actual thiscallbitarraytestECX=buttons,stack+4bit,RET4.",
+      "coverage": "Only post-filter manual/script/DWreload request block; no state/water/mantle filters, segmented interruption, automatic reload or actualreloadcallee qualification.",
+      "evidence": "Original gates manual/script/DW reload requests on pm_flags800 and eFlags240000000 before consuming flags; source historically omitted the latter.",
+      "entry_rva": "0x3c02f4",
+      "cases": 1824,
+      "after_mismatches": 0,
+      "qualification": "Original native capture, independently qualified Unicorn and selected repaired production agree over this corpus and scope.",
+      "before_mismatches": 346,
+      "regression": {
+        "index": 49,
+        "input_u32": [
+          0,
+          1073741824,
+          0,
+          0,
+          233733515,
+          875741045,
+          208796665,
+          3480559830,
+          4068230218,
+          1305033289,
+          4272928207,
+          3437145992,
+          2851084377,
+          4089401594,
+          3650374001,
+          3011101052
+        ],
+        "expected_u32": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "actual_u32": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "first_word": 0,
+        "capture_id": "de2c7ec1200a9b29b25cfd23db86ecb169e0f4049cd533ab441d7444ce1a2713"
+      }
+    },
+    {
+      "name": "Jump_ReduceFriction",
+      "code": [
+        {
+          "rva": 2293056,
+          "size": 120,
+          "sha256": "b25432eab4902e3cc69e5406ba7d17c4fc96dba79c80256ac0868e2fef22ff73"
+        }
+      ],
+      "constants": [
+        {
+          "rva": 6950140,
+          "size": 4,
+          "sha256": "072e3304b03423a4767d28c5fed09f81d5190ff60a3d078c6c1350eeb8bee28b"
+        },
+        {
+          "rva": 6536724,
+          "size": 4,
+          "sha256": "501196b96458f1d3a02481877b2ca677ca115b5cf562ff4d31325dc058ccd8b9"
+        },
+        {
+          "rva": 7088736,
+          "size": 4,
+          "sha256": "e00e5eb9444182f352323374ef4e08ebcb784725fdd4fd612d7730540b3e0c8c"
+        }
+      ],
+      "globals": [
+        {
+          "rva": 8714192,
+          "size": 4,
+          "sha256": "df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119"
+        }
+      ],
+      "abi": "Ordinary cdecl PS*stack+4; original returns exact float32 through x87 ST0. Public source double return is explicitly projected tofloat32, as consumedby movement. No ABIidentityclaim.",
+      "coverage": "Complete original reduction over jumping-flag PS, bool slowdown setting, all ordinary timers0..1801 plus signedextremes/rawrandom. Outputs float32 friction,flags,jumpOriginZ,pm_time. AllotherPSbytesandsetting/pointer immutable. DoesnotqualifywholePM_Friction orJump_Start.",
+      "evidence": "Original uses signed CVTSI2SS(timer)*float0x3a674db4 +float1 for timer<1700, else2.5; disabled1. Timer>1800 clears flag4000 and jumpOriginZ thenreturns1. Historical source used double multiply1.5*approximate1/1700, differingfloat32 outputs.",
+      "entry_rva": "0x22fd40",
+      "cases": 3870,
+      "after_mismatches": 0,
+      "qualification": "Original native capture, independently qualified Unicorn and selected repaired production agree over this corpus and scope.",
+      "before_mismatches": 346,
+      "regression": {
+        "input_u32": [
+          40,
+          1,
+          16384,
+          4284406888,
+          161170264,
+          539868731,
+          2301171941,
+          534343583,
+          2804382316,
+          4226594970,
+          1387537448,
+          3414544142,
+          129542817,
+          1250891862,
+          2988997050,
+          441377010
+        ],
+        "expected_u32": [
+          1065649284,
+          16384,
+          4284406888,
+          40
+        ],
+        "actual_u32_before_fix": [
+          1065649285,
+          16384,
+          4284406888,
+          40
+        ],
+        "original_native_outputs_sha256": "231853cc281fb3f0022ea787cf972136e47381cbac0541991cc7af02db554f4e"
+      },
+      "additional_original_land_factor_evidence": {
+        "code": {
+          "rva": 3862288,
+          "size": 230,
+          "sha256": "69813fb9be40912fea0199fbb3585ccd626faf4c6ddc42c57f7ac7167449ee9b"
+        },
+        "scope": "Independent original inline LandFactor evidence only; not wholeJump_Start qualification."
+      },
+      "release_code_parity": {
+        "change": "Retain diagnostics in Debug; omit assertion paths absent from the mapped original Release body. Arithmetic and state transitions unchanged.",
+        "compiled_selected_cpp_assertion_calls_before": 3,
+        "compiled_selected_cpp_assertion_calls_after": 0,
+        "after_native_mismatches": 0,
+        "scope": "Compiled selected-production replay function; extents include alignment; no byte equality claim."
+      }
+    },
+    {
+      "name": "AngleDelta",
+      "code": [
+        {
+          "rva": 668048,
+          "size": 59,
+          "sha256": "2b8ecac058091401cbcd8ff2f46df1e56a221255b3b2d654a7164f7744d801fc"
+        },
+        {
+          "rva": 6071392,
+          "size": 289,
+          "sha256": "7da4dad1a52763452f8daae3301aa2c9a1ae8654d4430f5c956ef47039e5f00b"
+        }
+      ],
+      "constants": [
+        {
+          "rva": 6974252,
+          "size": 4,
+          "sha256": "3d47ff31041026af7fd4bd62824516df8ea55e06a2371e53e3eb9bdba208a0b0"
+        },
+        {
+          "rva": 8122556,
+          "size": 4,
+          "sha256": "d99e58435243d9fef9c88273b8d553b4fba4d0baf8009d29eae74fa99e0d9f57"
+        },
+        {
+          "rva": 6844048,
+          "size": 4,
+          "sha256": "82a72eeef4f720c75f627f5ccf9f2963cceb6210f66318ec6362722e29a564f9"
+        },
+        {
+          "rva": 7925888,
+          "size": 80,
+          "sha256": "74d6360aa933292bc01e981280e089e4138849b57953f5b535b3217b6578b4d0"
+        }
+      ],
+      "globals": [
+        {
+          "rva": 83632476,
+          "size": 4,
+          "sha256": "df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119"
+        }
+      ],
+      "blocked_dependencies": [
+        {
+          "rva": 6128732,
+          "size": 213,
+          "sha256": "c9cb0bd30c3f4719ef62bd3923319bf7558425849ccdffcbab22e1fb7d8f57f9",
+          "name": "floor_legacy_fallback",
+          "reason": "SSE2CPUflag1 and default masked FP controls select pinned fast floor; legacy path outside contract."
+        },
+        {
+          "rva": 6128024,
+          "size": 636,
+          "sha256": "c2955821738297f6eec53a17345eead15ea92ef6fd2cb636d2bd67606472d25a",
+          "name": "libm_error_support",
+          "reason": "Finite bounded angle input never requires error/NaN handling; unsupported errors must terminate."
+        }
+      ],
+      "abi": "Ordinary cdecl float angle1,angle2 stack+4/+8; x87 ST0 double return,PC53; actual original fastSSE2 floor dependency.",
+      "coverage": "Finite inputangles bounded abs<=1e6, including turn boundaries, signed zeros, <5deg thresholds, x87 fullprecision turn product versus stored float turn copy. SSE2 CPUflag1 and default FP controls. Error and legacyfloor paths blocked; no nonfinite/wholebotcaller coverage.",
+      "evidence": "Original subtracts float arguments in x87double, multiplies exactfloat1/360, stores floatturns without popping, adds0.5 to unroundedturns for actualfloor, then (storedfloatturns-floor)*360 returnsx87double.",
+      "entry_rva": "0xa3190",
+      "cases": 1044,
+      "after_mismatches": 0,
+      "qualification": "Complete original AngleDelta with its actual fast SSE2 floor dependency agrees with qualified Unicorn and repaired production C++ over this finite corpus and recorded CPU/FP controls. Legacy and error paths terminate as blocked.",
+      "before_native_probe": {
+        "cases": 6,
+        "mismatches": 5,
+        "scope": "Actual native original versus independently compiled verbatim old production helper.",
+        "regression": {
+          "input_u32": [
+            1084227583,
+            0
+          ],
+          "original_double_bits": "4013ffffec000000",
+          "source_before_double_bits": "4014000000000000",
+          "original_projected_float_less_than_five": true,
+          "source_before_projected_float_less_than_five": false
+        }
+      }
+    },
+    {
+      "name": "Bot_UpdateSprint",
+      "entry_rva": "0x473eb0",
+      "code": [
+        {
+          "rva": 4669104,
+          "size": 455,
+          "sha256": "3320ab7484e7740b94ddc178ffd1854a2901ac55baaaedce4083e1d5d77e731d"
+        }
+      ],
+      "abi": "Custom EDI=bot_info_t*, ordinary stack+4 client_t*, stack+8 usercmd_s*. G_GetPlayerState returns PS inEAX; cmdESI/PS EBP after prologue.",
+      "findings": [
+        {
+          "original": "Flags0x80 or0x100/0x200 at873f2a..3f3e branchto874069 clearing sprint bit1.",
+          "source_before": "Missing these blockers and sprint-bit clear."
+        },
+        {
+          "original": "Emptyammo at873fbe..3fe9 permits visible-enemy pursuit. PathExists and abs yawerror<5f bypass normal sprint-distance threshold.",
+          "source_before": "Visible enemy with a normal rifle always skips sprint; angle normalization result unused, no empty-ammo path."
+        }
+      ],
+      "qualification": "Complete instruction audit; 10 force-clear and 32 late-decision unchanged-original Unicorn observations. These are original observations plus source control-flow audit, not full native original-versus-C++ sprint qualification. AngleDelta dependency separately replay-qualified.",
+      "late_region": {
+        "entry_rva": 4669382,
+        "code": [
+          {
+            "rva": 4669382,
+            "size": 177,
+            "sha256": "21cead06586f513b1fa418cae686ab03e140581babaf9d391bd18c7110dc4d7b"
+          },
+          {
+            "rva": 2262560,
+            "size": 12,
+            "sha256": "aa8e4d39540f82548d80f7ec89f3b66ec59a1d9288ad3384a0d622c6cc554b6f"
+          }
+        ],
+        "constants": [
+          {
+            "rva": 6974180,
+            "size": 4,
+            "sha256": "fca31f1667a6aa1bba12fca4e4ea1becd503379d80da3213af07f6cc5702828d"
+          },
+          {
+            "rva": 52904316,
+            "size": 4,
+            "sha256": "df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119"
+          },
+          {
+            "rva": 53661964,
+            "size": 4,
+            "sha256": "df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119"
+          }
+        ],
+        "entry_abi": "After real ammo call; EAX ammoresult, EDIbotInfo, EBPps, ESIcmd; ESP+c computedabsyaw,ESP+24requireSprintDistance=true. Complete realPathExistscallee; actualepilogueconsumes36bytes. Wholeprelude/BGWeaponAmmo and yawcalculation not qualified.",
+        "sites": 39,
+        "demonstrated_pursuit_cases": 6,
+        "qualification": "Unchanged original Unicorn execution of actual late-decision region and real Path_Exists only. Before-source buttonword is direct control-flow observation for a normal rifle/visibleenemy, not compiledfullsource comparison. Source edit is instruction-audited, not fullfunction equivalence."
+      },
+      "regression": {
+        "ammo": 0,
+        "path": 1,
+        "yaw_error": 0.0,
+        "lookahead": 1.0,
+        "sprint_distance": 100.0,
+        "time": 1000,
+        "last_move": 999,
+        "original_cmd_word0": "40000000",
+        "source_before_normal_rifle_cmd_word0": "00000000",
+        "scope": "Visibleenemy, normalrifle, flags0, no mantle/damagejump; prelude-aligned EAXammo and computed yawentry values."
+      },
+      "force_clear_region": {
+        "entry_rva": 4669226,
+        "stop_rva": 4669252,
+        "code": [
+          {
+            "rva": 4669226,
+            "size": 26,
+            "sha256": "b331ffa48f8fbe58dfbd1bed882a7e11e53eeece5c7a9b3c3b847430004e3ecb"
+          },
+          {
+            "rva": 4669545,
+            "size": 14,
+            "sha256": "c8accf7ac538ffef65d9d013e0cedfb5b72b67b610b513495589e1d750ed9bc2"
+          }
+        ],
+        "abi": "EDIbotInfo,ESIcmd; acceptedstop withoutmutation, rejectedactualepilogue consumes36bytes. Other registers unobserved.",
+        "qualification": "Unchanged original Unicorn prefix+realreturn; allothercmd/infobytes immutable. Fullnative/C++ qualification pending."
+      },
+      "limits": "Player lookup, vectoangles, weapon/ammo dependencies, full path behavior, damage RNG and complete live sprint caller remain unqualified."
+    },
+    {
+      "name": "PM_Weapon_FinishWeaponRaise",
+      "code": [
+        {
+          "rva": 3921312,
+          "size": 68,
+          "sha256": "003d2b36092e6efabe11ccf8b6676547853409c1f89e8b6dfc807dd92415ff34"
+        }
+      ],
+      "constants": [],
+      "abi": "Custom EAX=playerState_s*, void return; animation logic inlined, no dependencies.",
+      "coverage": "Complete original on valid right states1/2, arbitrary leftstate, raw signed pm_type, full-width bothanimations, boolhand and unrelated PSnoise. Observes bothstates/bothanimations, every other PS byte unchanged. Does not qualify caller or live gameplay.",
+      "entry_rva": "0x3bd5a0",
+      "cases": 3056,
+      "qualification": "Original native capture, qualified Unicorn and selected production routine agree over the stated corpus and scope.",
+      "release_code_parity": {
+        "change": "Retain diagnostics in Debug; omit assertion paths absent from the mapped original Release body. Arithmetic and state transitions unchanged.",
+        "compiled_selected_cpp_assertion_calls_before": 1,
+        "compiled_selected_cpp_assertion_calls_after": 0,
+        "after_native_mismatches": 0,
+        "scope": "Compiled selected-production replay function; extents include alignment; no byte equality claim."
+      }
+    },
+    {
+      "name": "PM_BeginWeaponReload_StateGate",
+      "code": [
+        {
+          "rva": 3920618,
+          "size": 52,
+          "sha256": "7b1953f96ee4639450fffd6d3320d45f9afb5242ed6ab45d4ad3a1f3a22c78e4"
+        },
+        {
+          "rva": 3920945,
+          "size": 8,
+          "sha256": "c0a3bd53b98fe90951d23c51ee1a4fb2187410dd99008aba9f80120d934a219d"
+        }
+      ],
+      "constants": [],
+      "globals": [],
+      "abi": "Inline EAX signedrawstate; accepted stop before weaponindex gate, rejected realPOP4/ADDESP8/RET. Native appendedRET accepts, Unicorn observesSP0 vs28 rejection.",
+      "coverage": "Only state membership before reload asset/mantle/effects checks, allrawstate bitpatterns sampled; not fullPM_BeginWeaponReload.",
+      "evidence": "Original reload admission permits raw state8 alongside7; source state predicate omitted WEAPON_RECHAMBERING_FINISH.",
+      "entry_rva": "0x3bd2ea",
+      "cases": 391,
+      "before_mismatches": 1,
+      "after_mismatches": 0,
+      "regression": {
+        "index": 8,
+        "input_u32": [
+          8,
+          52816257,
+          131486235,
+          516366187,
+          2574153299,
+          2935688805,
+          2769474272,
+          4175864946,
+          250038589,
+          3751208021,
+          732023218,
+          1146939909,
+          2071982989,
+          3641118054,
+          1361324076,
+          4258661179
+        ],
+        "expected_u32": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "actual_u32": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "first_word": 0,
+        "capture_id": "eed5898271ae6695130e0202e0e6ec963ed908ed7c06cd71a687bff65ac953f1"
+      },
+      "qualification": "Unchanged original native gate, independently qualified Unicorn and exact selected repaired production state predicate agree. Asset, mantle, events and full reload function remain outside this unit."
+    },
+    {
+      "name": "PM_Weapon_WeaponTimeAdjust_State8Predicates",
+      "original_owner": {
+        "va": "0x7c05c0",
+        "size": 1433,
+        "sha256": "e5cb1c675c70fc3617f2809e339cc3e181928c911f038bc56b33cdd5f2e414c5"
+      },
+      "regions": [
+        {
+          "name": "rapid",
+          "rva": 3934001,
+          "size": 50,
+          "sha256": "90f3310315b69c151cddaf5d79699cf3b246e19991927668252c0456291b04f4",
+          "accept_rva": 3934051,
+          "reject_rva": 3934132,
+          "source_predicate": "( (*weaponState == 6\n                    || *weaponState == 7\n                    || *weaponState == WEAPON_RECHAMBERING_FINISH\n                    || *weaponState == WEAPON_CONT_FIRE_LOOP\n                    || *weaponState == WEAPON_MELEE_INIT\n                    || *weaponState == WEAPON_MELEE_FIRE\n                    || *weaponState == WEAPON_MELEE_END)\n                 && *weaponState != WEAPON_MELEE_INIT\n                 && *weaponState != WEAPON_MELEE_FIRE\n                 && *weaponState != WEAPON_MELEE_END\n                 )",
+          "scope": "Native original branch observation only. Excluded accept/reject boundaries instrumented RET/INT3; no callee executed or fabricatedresult."
+        },
+        {
+          "name": "completion",
+          "rva": 3934896,
+          "size": 5,
+          "sha256": "0059d7f125ddde6da8ac55f20c5cfc2b535648e9b344844c5730b6edf5cf0a0b",
+          "accept_rva": 3934901,
+          "reject_rva": 3934910,
+          "source_predicate": " *weaponState == WEAPON_RECHAMBERING_FINISH ",
+          "scope": "Native original branch observation only. Excluded accept/reject boundaries instrumented RET/INT3; no callee executed or fabricatedresult."
+        }
+      ],
+      "before_mismatched_observations": 3,
+      "after_mismatched_observations": 0,
+      "native_branch_observations": 128,
+      "input_domain": "rawstates0..63 forbothpredicates (128observations)",
+      "regressions": [
+        "kind=0 state=8 original=1 old_cpp=0",
+        "kind=1 state=7 original=0 old_cpp=1",
+        "kind=1 state=8 original=1 old_cpp=0"
+      ],
+      "before_native_probe_sha256": "13ea00beb94e36b832996f0665cafe71e2d6877297dcb892136d73a37d5ed89c",
+      "after_native_probe_sha256": "d9d03ac72814bb30a8084bf5a1def4eb4a939326c83eae7e9c43ff678d0ecfc8",
+      "qualification": "Actual original CMP/JMP regions compared with verbatim selected production predicates. Excluded endpoint RET/INT3 instrumentation observes the decision; it supplies no callee result. Full timer/reload routines, rapid-fire arithmetic and rechamber side effects are not qualified by these observations."
+    },
+    {
+      "name": "PM_InteruptWeaponWithProneMove",
+      "code": [
+        {
+          "rva": 668112,
+          "size": 148,
+          "sha256": "fe54592e84f9b15bb2f360a5ea2f317f3353da2402febb48b3d27a816b23ce44"
+        },
+        {
+          "rva": 3924304,
+          "size": 91,
+          "sha256": "3d3ba71608146e7e82d2a0b844ea11196d46beed46e565aedaf58f8b6bfbcd51"
+        }
+      ],
+      "constants": [],
+      "globals": [],
+      "abi": "cdecl PS pointer on stack, integer EAX return. Full original Idle callee uses EAX PS; no other original dependencies. Actual selected production debug gate uses private null setting.",
+      "coverage": "Complete original prone-interruption and idle bodies. Three required views observe integer result, both states, all four time/delay fields, pm_flags/weapFlags and full-width both animations. Other PS bytes guarded. Raw signed state/pm_type/flags/timers/animations, bool hand, client0..17. Diagnostic gate disabled by actual private setting. No PmoveSingle or live gameplay qualification.",
+      "evidence": "Original4a31d0 explicitly accepts raw state8 alongside7 without calling Idle. Original7be150 clears right and left states/timers and animation toggles only for pm_type<9. Source omitted first-gate state8, unexpectedly resetting both hands.",
+      "entry_rva": "0xa31d0",
+      "cases": 10488,
+      "qualification": "Complete unchanged original function/callees, original native capture, qualified Unicorn and selected production C++ agree over stated corpus. No complete caller or live gameplay claim.",
+      "before_mismatches": 71,
+      "after_mismatches": 0,
+      "regression": {
+        "index": 576,
+        "input_u32": [
+          8,
+          0,
+          0,
+          3383694728,
+          4122740722,
+          3044320003,
+          2332988862,
+          1367843522,
+          3490747665,
+          2004835651,
+          3122173848,
+          0,
+          9,
+          1042808552,
+          0,
+          0
+        ],
+        "expected_u32": [
+          1,
+          8,
+          4122740722,
+          3044320003
+        ],
+        "actual_u32": [
+          1,
+          0,
+          0,
+          0
+        ],
+        "first_word": 1
+      }
+    },
+    {
+      "name": "BG_PlayDWThirdPersonReload",
+      "code": [
+        {
+          "rva": 3920400,
+          "size": 105,
+          "sha256": "0b906db6211c644295d3bf53462210723784541e22e2962ac4a5f29dcd899bc2"
+        },
+        {
+          "rva": 1389840,
+          "size": 12,
+          "sha256": "07e688f5ef5dc8a013734237c40042ae9edadb9651b52da43a98275581e5aa77"
+        },
+        {
+          "rva": 1220592,
+          "size": 15,
+          "sha256": "19fb5a82735cb1c01b6ebce11a0be921f5dd283763da22ed1432b000ebebbb09"
+        }
+      ],
+      "constants": [],
+      "globals": [
+        {
+          "name": "bg_weaponVariantDefs",
+          "rva": 8913496,
+          "size": 8192,
+          "sha256": "9f1dcbc35c350d6027f98be0f5c8b43b42ca52b7604459c0c42be3aa88913d47"
+        }
+      ],
+      "abi": "ESI=playerState pointer; canonical bool in AL only, high24 EAX bits unspecified. Original getter dependencies take unsigned index cdecl stack arguments.",
+      "coverage": "Complete original predicate and both getters. Distinct right/left weapon indices0..2047 including valid defaultweapon0 fixture, bool dual, all raw32 states/timers/reload times; explicit signed half-time boundaries and unrelated hand/flags/delay/animation/movement noise. Entire player state, both variants/definitions and all2048 table entries immutable. Canonical lowAL bool observed; no caller reload/animation pipeline or live gameplay qualification.",
+      "evidence": "Full original7bd210 calls real variant553510 and definition529ff0 getters via2048-entry tableC80258. Reads dualbyte+56a, dualindex+594, both main/left states+158/+15c, both timer+3c/+44 and each variant signed reloadTime+24; SAR1 then strict signed comparison. Existing C++ shift precedence is correct; no production change required.",
+      "entry_rva": "0x3bd210",
+      "cases": 1408,
+      "qualification": "Complete unchanged original function/callees, original native capture, qualified Unicorn and selected production C++ agree over stated corpus. No complete caller or live gameplay claim.",
+      "source_change": "None; newly qualified existing correct code. Shift precedence agrees with original SAR-before-CMP."
+    },
+    {
+      "name": "PM_Weapon_CheckFuelTime_StateGate",
+      "original_owner": {
+        "rva": 3932352,
+        "size": 204,
+        "sha256": "7a90e23e3c3d7c4ba04e2b371f3da3f766988de03a3c611201ad064930c83619"
+      },
+      "region": {
+        "entry_rva": 3932411,
+        "size": 33,
+        "sha256": "a398bb167e394f3e7ebf5b75f5968fa486e3c6b063b7d141066c979da373cd5c",
+        "accept_rva": 3932444,
+        "reject_rva": 3932551
+      },
+      "cases": 776,
+      "before_mismatches": 1,
+      "after_mismatches": 0,
+      "coverage": "Only fuelTankWeapon and selected weaponState admission before BG_AddFuelTankTime. Original region executes unchanged; native adapters project excluded accept/reject boundaries to bool. Unicorn stops before endpoints. No helpers, arithmetic, hand selection or fuel expiration side effects qualified.",
+      "domain": "fuel bool 0/1; selected state 0..128, signed extrema and 256 seeded arbitrary raw words. Asset/state fixtures read-only.",
+      "qualification": "Unchanged original native region, independently qualified Unicorn and verbatim selected production predicate agree. Excluded endpoint instrumentation only observes branch; no callee result supplied. Full owner routine remains outside coverage.",
+      "limits": "Caller integration and live gameplay are outside this bounded predicate replay."
+    },
+    {
+      "name": "PM_Weapon_CheckForChangeWeapon_TimingGate",
+      "original_owner": {
+        "rva": 3935072,
+        "size": 963,
+        "sha256": "40e4332b4802f72a3abb20e4c2719b4bf6f43424955bb83fbd283c6f3275be70"
+      },
+      "region": {
+        "entry_rva": 3935211,
+        "accept_rva": 3935323,
+        "reject_rva": 3936032,
+        "size": 112,
+        "sha256": "b34a44563468c15d9a0e6cf05cf59c49ab297452ba37da121149855f04fdcffc"
+      },
+      "cases": 4405,
+      "before_mismatches": 36,
+      "after_mismatches": 0,
+      "coverage": "Only branch observation from timing predicate after water/mantle/prior state filters. Unchanged original bytes run natively and in Unicorn; native endpoint MOV EAX/RET instrumentation lies outside observed region. Exact production predicate extracted, enum from production header. All player-state bytes guarded; no original calls/globals, no fabricated callee results.",
+      "domain": "All states0..63 plus signed extremes crossed with zero/positive/negative/extreme time and delay;1024 seeded arbitrary32bit triples.",
+      "qualification": "Unchanged original native region, independently qualified Unicorn and verbatim selected production predicate agree. Excluded endpoint instrumentation only observes branch; no callee result supplied. Full owner routine remains outside coverage.",
+      "limits": "No full CheckForChangeWeapon qualification, no earlier filters or actual change helpers, no proof state8+nonzeroDelay occurs during normal gameplay, no byte-identical C++ compilation claim."
+    },
+    {
+      "name": "PM_Weapon_CheckForDetonation_StateGate",
+      "original_owner": {
+        "rva": 3940272,
+        "size": 317,
+        "sha256": "dbed0bca03a73c492642d563705d9c51455212aff98966142a8d07a1d2199bb4"
+      },
+      "region": {
+        "entry_rva": 3940341,
+        "size": 174,
+        "sha256": "7546b4a7ac5c6b2564b25538039545a66f457ad794b8e28289552287e69116bc",
+        "accept_rva": 3940515,
+        "reject_rva": 3940585
+      },
+      "cases": 388,
+      "before_mismatches": 1,
+      "after_mismatches": 0,
+      "coverage": "Only main weaponstate exclusion gate after weapon/type/hasDetonator checks and before command-button test. Unchanged original region executed natively and in Unicorn. Excluded accept/reject boundaries project bool in native adapter; Unicorn stops before endpoints. No callee returns fabricated. Whole detonation routine, assets, command input, animation and timer side effects not qualified.",
+      "domain": "Raw main weaponstate 0..128, signed extrema and256seeded arbitrary words. PS fixture immutable.",
+      "qualification": "Unchanged original native region, independently qualified Unicorn and verbatim selected production predicate agree. Excluded endpoint instrumentation only observes branch; no callee result supplied. Full owner routine remains outside coverage.",
+      "limits": "Caller integration and live gameplay are outside this bounded predicate replay."
+    },
+    {
+      "name": "PM_Weapon_CheckForGrenadeThrowCancel_StateGate",
+      "original_owner": {
+        "rva": 3940592,
+        "size": 339,
+        "sha256": "b4ada44ed7c549e75b748993527a34a886f737f50ead8183055d54bcc3585206"
+      },
+      "region": {
+        "entry_rva": 3940818,
+        "accept_rva": 3940859,
+        "reject_rva": 3940929,
+        "size": 41,
+        "sha256": "73efa346037b17bf0aa8363d6cc123939a105a1ccedb7189253df924ede06bde"
+      },
+      "cases": 1093,
+      "before_mismatches": 1,
+      "after_mismatches": 0,
+      "coverage": "Only held-grenade cancel state-OR branch observation. Entry follows weapon type/cancelability/held-weapon filters. Unchanged original bytes run natively and in Unicorn; native endpoint MOV EAX/RET instrumentation lies outside observed region. Exact production predicate extracted, enum from production header. All player-state bytes guarded; no original calls/globals, no fabricated callee results.",
+      "domain": "All states0..63 plus signed extremes;1024 seeded arbitrary32bit states. Time and delay are varied unused state canaries, not gate inputs.",
+      "qualification": "Unchanged original native region, independently qualified Unicorn and verbatim selected production predicate agree. Excluded endpoint instrumentation only observes branch; no callee result supplied. Full owner routine remains outside coverage.",
+      "limits": "No full CheckForGrenadeThrowCancel qualification; excludes selected-weapon getter, prior type/held/cancel flags and later hold/button/Idle/animation logic; no byte-identical C++ compilation claim."
+    },
+    {
+      "name": "PM_UpdateAimDownSightLerp_RechamberGate",
+      "original_owner": {
+        "rva": 2033520,
+        "size": 810,
+        "sha256": "6d346bd8af28e4525877efd18708b3dfe9fe0ecbcfa8afda01dd8ef9cc351d17"
+      },
+      "region": {
+        "entry_rva": 2033838,
+        "size": 24,
+        "sha256": "bb457f85df4275eb208c462a0ef5a341de7e950bbed34666e261f7a825e95b57",
+        "accept_rva": 2033862,
+        "reject_rva": 2033866
+      },
+      "cases": 776,
+      "before_mismatches": 1,
+      "after_mismatches": 0,
+      "coverage": "Only final rechamber ADS-suppression term after reload terms and before vehicle/request terms. Original instruction bytes unchanged; native adapter projects excluded endpoints to bool, Unicorn stops at endpoints. No whole interpolation, flags, asset selection or adsFireOnly override effects qualified.",
+      "domain": "bRechamberWhileAds bool0/1; mainweaponstate0..128,signedextrema,256seeded arbitrarywords; PS andasset fixtures immutable.",
+      "qualification": "Unchanged original native region, independently qualified Unicorn and verbatim selected production predicate agree. Excluded endpoint instrumentation only observes branch; no callee result supplied. Full owner routine remains outside coverage.",
+      "limits": "Caller integration and live gameplay are outside this bounded predicate replay."
+    },
+    {
+      "name": "PM_Weapon_CheckForSlide",
+      "code": [
+        {
+          "rva": 3927472,
+          "size": 137,
+          "sha256": "f413e6a23ce8e5014e8a1dd1e198ea88792905b5764b8aa1bab34a4e6f844c68"
+        },
+        {
+          "rva": 3926080,
+          "size": 113,
+          "sha256": "17044cae3438d34b7f9ebf4dca1038582042f88d5194ee737ac278ac9be7e65d"
+        },
+        {
+          "rva": 1220592,
+          "size": 15,
+          "sha256": "19fb5a82735cb1c01b6ebce11a0be921f5dd283763da22ed1432b000ebebbb09"
+        }
+      ],
+      "constants": [],
+      "globals": [
+        {
+          "name": "bg_weaponVariantDefs",
+          "va": "0xc80258",
+          "rva": 8913496,
+          "size": 8192,
+          "sha256": "9f1dcbc35c350d6027f98be0f5c8b43b42ca52b7604459c0c42be3aa88913d47"
+        }
+      ],
+      "abi": "Custom pmove pointer in ECX, void return; original Slide_State_In uses ESI PS, definition getter cdecl.",
+      "coverage": "Complete original slide checker, slide entry and getter over valid nonzero current weapon and uint16 command weapon, raw states/flags/signed water/movement/timers and full32bit animation words, bool active hand. Outputs state/time/delay/right animation; every other PS byte, complete pmove object, assets and table guarded. Actual production constructors establish fixture object lifetime; physics vtable operations outside this path must terminate. No central dispatch/global enum or live gameplay qualification.",
+      "evidence": "Original7bedb0 excludes states6/7/8/32, melee18..20, switching1..5, offhand21..26, DTP41..43 and slide44. Requires signed water<3, nonzero uint16 command weapon, pm_flags800000 and slideTime==commandserverTime; calls full original slide entry.",
+      "entry_rva": "0x3bedb0",
+      "release_code_parity": {
+        "change": "Retain pm/ps assertions in Debug with iassert; omit null-check diagnostic paths absent from mapped original Release body. Gameplay predicate and callee unchanged.",
+        "compiled_selected_cpp_assertion_calls_before": 2,
+        "compiled_selected_cpp_assertion_calls_after": 0,
+        "scope": "Compiled selected-production replay function; extents include alignment, no literal byte equality claim."
+      }
+    },
+    {
+      "name": "PM_Weapon_WeaponTimeAdjust_PublicReloadModifierGate",
+      "original_owner": {
+        "rva": 3933632,
+        "size": 1433,
+        "sha256": "e5cb1c675c70fc3617f2809e339cc3e181928c911f038bc56b33cdd5f2e414c5"
+      },
+      "code": [
+        {
+          "rva": 3934337,
+          "size": 63,
+          "sha256": "a0f268537895abd85e6d701cb687d59f261412178e59bd4247005c5357aea3db"
+        },
+        {
+          "rva": 1060160,
+          "size": 30,
+          "sha256": "9adcba7f42cacc8c43faeb63626c4527ee5663f846e36d3e43beff024203de13"
+        },
+        {
+          "rva": 2871408,
+          "size": 66,
+          "sha256": "b124ca94faeb76c0d7e9e438a0d6e46584937c1c223a8d270b1ce420a5a58665"
+        }
+      ],
+      "accept_rva": 3934400,
+      "reject_rva": 3934458,
+      "cases": 3216,
+      "before_mismatches": 56,
+      "after_mismatches": 0,
+      "original_native_outputs_sha256": "fb63964fb59c8b8992f1e6213c1396b4b423510c0ba9e078ebdf1d64efba8937",
+      "coverage": "Reload-state and nonzero-modifier gate, including complete real original public/private-online helpers. Native only declared absolute dvar-pointer operands relocated. Unicorn executes unchanged original bytes at original VAs; code endpoints excluded and observed as bool, no callee result fabricated. Earlier speed/perk precedence, timer arithmetic/conversion and downstream gameplay effects excluded.",
+      "domain": "States0..63+signedextrema; modifier +0/-0/.25/1/2/4 within registered0..4 range; eight explicit configurations cover offline/null/disabled/public/private/basictraining/theater/both private flags. No negative, NaN or infinity modifiers (outside registereddomain). Fixtures read-only; original helper stackwrites allowed.",
+      "read_call_order": "Original reads/tests the modifier before invoking the real public-online helper, matching source short-circuit order. Public mode does not excuse a null modifier pointer.",
+      "qualification": "Unchanged original native gate and complete actual public/private helper bodies, independently qualified Unicorn and selected production predicate/helpers agree. Only declared native absolute dvar-pointer operands relocated; excluded endpoints observe decision, no callee result supplied. Timer arithmetic and full owner integration excluded."
+    },
+    {
+      "name": "PM_IsPlayerFrozenByWeapon_StateGate",
+      "original_owner": {
+        "rva": 3874656,
+        "size": 82,
+        "sha256": "c5fac1c724ca7f49ba118881e07277844578ae5002ff5814477f888fb8898d23"
+      },
+      "region": {
+        "rva": 3874656,
+        "size": 41,
+        "sha256": "70bafed43817358ff7e57d2a79f14fe01db829aa54ea8fbb1a03387aa7a49604",
+        "accept": 3874697,
+        "reject": 3874709
+      },
+      "cases": 132,
+      "before_mismatches": 1,
+      "after_mismatches": 0,
+      "coverage": "Frozen helper only initial state admission before weapon nonzero/asset lookup; PmoveSingle only initial freeze decision before command-mask and velocity writes. Original bytes unchanged, excluded native endpoints project bool, Unicorn stops at endpoints. No invented callee results. Full helpers/Pmove/collision/animation side effects excluded.",
+      "domain": "Frozen states0..128+signedextrema; Pmove state0..63+signedextrema crossflags0/800/400/c00/80000000 andeFlags2 0/40000000/10000000/50000000. PSfixture immutable.",
+      "qualification": "Unchanged original native region, independently qualified Unicorn and verbatim selected production predicate agree; excluded boundaries observe branch only. Original helper asset lookup, command-mask/velocity writes and full movement remain outside coverage."
+    },
+    {
+      "name": "PmoveSingle_InitialFreezeGate",
+      "original_owner": {
+        "rva": 3896496,
+        "size": 3773,
+        "sha256": "3e46982fd3a232ecea4c24551082fda83d6eca083bca46cf7849b053dafd3ac0"
+      },
+      "region": {
+        "rva": 3896628,
+        "size": 43,
+        "sha256": "dd9b5a4e7f21113cfddcdaa84bace9eb54e0b1d7fd910622e6ed141e21892cdd",
+        "accept": 3896815,
+        "reject": 3896671
+      },
+      "cases": 1340,
+      "before_mismatches": 396,
+      "after_mismatches": 0,
+      "coverage": "Frozen helper only initial state admission before weapon nonzero/asset lookup; PmoveSingle only initial freeze decision before command-mask and velocity writes. Original bytes unchanged, excluded native endpoints project bool, Unicorn stops at endpoints. No invented callee results. Full helpers/Pmove/collision/animation side effects excluded.",
+      "domain": "Frozen states0..128+signedextrema; Pmove state0..63+signedextrema crossflags0/800/400/c00/80000000 andeFlags2 0/40000000/10000000/50000000. PSfixture immutable.",
+      "qualification": "Unchanged original native region, independently qualified Unicorn and verbatim selected production predicate agree; excluded boundaries observe branch only. Original helper asset lookup, command-mask/velocity writes and full movement remain outside coverage."
+    },
+    {
+      "name": "Bot_UpdateWeapon_StateAdmission",
+      "original_owner": {
+        "rva": 4661040,
+        "size": 687,
+        "sha256": "8ee2d57dbf8b97574238f660cefe5f7933f2d5b8804720aa4cb0369661db5211"
+      },
+      "region": {
+        "rva": 4661071,
+        "size": 22,
+        "sha256": "4d9e21c5f4a60c43556e8481e50382728cc64d0d24c9a233a3df7283b6ffb92a",
+        "accept": 4661093,
+        "reject": 4661724
+      },
+      "abi": "EAX=rawsignedstate loadedfromPS+158 beforeentry. No globals, calls or memoryreads/writes inregion.",
+      "cases": 392,
+      "before_mismatches": 3,
+      "after_mismatches": 0,
+      "coverage": "Onlystateadmission branch; exactsourceifpredicate negated toobserveadmission. Excludedaccept/rejectboundaries instrumentedRET/INT3 native; originalbytesandrelativebranches unchanged. No weaponselection/callees/statewrites qualified.",
+      "qualification": "Unchanged original native/Unicorn admission gate and selected production predicate agree. Ready0 and sprint28..30 admitted. Complete weapon selection and its remaining lock-on/close-turret gates are not qualified."
+    },
+    {
+      "name": "Bot_IsNonNitrousVehicle",
+      "entry_rva": "0x470af0",
+      "code": [
+        {
+          "rva": 4655856,
+          "size": 32,
+          "sha256": "c0f9ef01f9dd8b2b78dcedc92cbcd2a6fdab1e6a4e2a408b38fb2560f2411287"
+        }
+      ],
+      "abi": "Original custom EAX entity argument and canonical EAX result; callers test AL. Production helper uses normal C++ pointer argument and bool; no compiled ABI/byte identity claim.",
+      "evidence": "Original checks nonnull entity, nonnull scr_vehicle at entity+158 and null nitrousVehicle pointer at vehicle+69c. Nitrous pointer is tested without dereferencing. Shared helper restored at all five independently mapped source sites.",
+      "callers": [
+        {
+          "name": "Bot_UpdateSight",
+          "rva": 4658512,
+          "size": 645,
+          "sha256": "08f0b0d339556692eeb30684af1bb2effd8fc6d5c3026f3a865d5510daf4bbb6",
+          "call_or_inline_entry_rva": 4658875
+        },
+        {
+          "name": "Bot_UpdateWeapon",
+          "rva": 4661040,
+          "size": 687,
+          "sha256": "8ee2d57dbf8b97574238f660cefe5f7933f2d5b8804720aa4cb0369661db5211",
+          "call_or_inline_entry_rva": 4661203
+        },
+        {
+          "name": "Bot_ShouldThrowGrenade",
+          "rva": 4663248,
+          "size": 673,
+          "sha256": "308c288ab139b7b0179892b02c702451824f9587a3c08bb8fbdc11b646bbdb30",
+          "call_or_inline_entry_rva": 4663346
+        },
+        {
+          "name": "Bot_UpdateScriptEnemy",
+          "rva": 4665328,
+          "size": 131,
+          "sha256": "fb5cb296fbf4439db0246503ec286c3b2f5b5b940990e5c87de0eb2092887661",
+          "call_or_inline_entry_rva": 4665370
+        },
+        {
+          "name": "Bot_UpdateCombat",
+          "rva": 4672112,
+          "size": 760,
+          "sha256": "bc0febf88c3073c1d71d14229d4fa64eaea49ef6b8c6ffcb184ac9a2c319fbbf",
+          "call_or_inline_entry_rva": 4672601
+        }
+      ],
+      "inline_regions": [
+        {
+          "name": "Bot_UpdateSight",
+          "rva": 4658875,
+          "size": 23,
+          "sha256": "85427d426e70c8e3eff4eecbd269d5b588eef03ae9808581a3adbfc54fbb6139",
+          "accept_boundary": 4658898,
+          "reject_boundary": 4658906,
+          "cases": 16,
+          "native_helper_vs_unicorn_inline_mismatches": 0
+        },
+        {
+          "name": "Bot_UpdateWeapon",
+          "rva": 4661203,
+          "size": 35,
+          "sha256": "fecc7dd0685981a21e01eee7add47f202c6d13b601b70310b291c758416d9119",
+          "accept_boundary": 4661238,
+          "reject_boundary": 4661459,
+          "cases": 16,
+          "native_helper_vs_unicorn_inline_mismatches": 0
+        }
+      ],
+      "cases": 80,
+      "before_mismatches": 15,
+      "after_mismatches": 0,
+      "coverage": "Complete unchanged original 32-byte helper, independent Unicorn and exact selected production predicates/helper. All entity/vehicle fixtures immutable. Five copies of sixteen null/present/raw nitrous-pointer inputs; weapon turret OR fixed false to isolate vehicle subterm. Two original inline regions independently checked against native original helper over32 observations.",
+      "qualification": "Classification and original inline decision regions only. Caller weapon selection, trace masks, path clearing, grenade and lock-on timer side effects remain outside replay; their instruction callsite mapping does not establish full owner equivalence."
+    },
+    {
+      "name": "Bot_UpdateWeapon_SelectionGates",
+      "original_owner": {
+        "rva": 4661040,
+        "size": 687,
+        "sha256": "8ee2d57dbf8b97574238f660cefe5f7933f2d5b8804720aa4cb0369661db5211"
+      },
+      "regions": [
+        {
+          "name": "InitialSelectedWeaponLockonFilter",
+          "entry": 4661093,
+          "end": 4661179,
+          "reject": null,
+          "sha256": "dd04daaf803f8cb4e11d42529ca5474f25344f1d900f7a7dbb873f889420ce71"
+        },
+        {
+          "name": "TurretProjectilePriorityDistanceGate",
+          "entry": 4661179,
+          "end": 4661303,
+          "reject": 4661459,
+          "sha256": "b91bb0b4372a0c6c63953233a912ce81737ace74c505565e99419e2345eaa568"
+        },
+        {
+          "name": "ProjectileCandidateLockonGate",
+          "entry": 4661376,
+          "end": 4661423,
+          "accept": 4661434,
+          "reject": 4661423,
+          "sha256": "2445429d146d45775a1470f6308ad3a30f374696dabd1b2df114b6890df43332"
+        }
+      ],
+      "dependencies": [
+        {
+          "rva": 1220592,
+          "size": 15,
+          "sha256": "19fb5a82735cb1c01b6ebce11a0be921f5dd283763da22ed1432b000ebebbb09"
+        },
+        {
+          "rva": 4655856,
+          "size": 32,
+          "sha256": "c0f9ef01f9dd8b2b78dcedc92cbcd2a6fdab1e6a4e2a408b38fb2560f2411287"
+        }
+      ],
+      "region_abi": [
+        "EBX=botInfo; original entry stack+10=CMD*, initial if assigns ushort; original PUSH ESI is balanced only by excluded endpoint POP ESI/RET. Native shim creates matching stack frame.",
+        "EBX=botInfo; original PUSH EDI balanced by excluded endpoint. Real getter called before second enemy/turret read. Getter asset valid and immutable.",
+        "ECX=WeaponDef; EDX=actual type loaded from same asset by immediately preceding original MOV at87207a. Entry872080 excludes original ADD ESP4 getter-argument cleanup. EBX=botInfo, complete original nonnitrous helper preserves ECX/EDX."
+      ],
+      "native_fixups": [
+        {
+          "operand_rva": 1220599,
+          "target_rva": 8913496,
+          "original_bytes": "5802c800"
+        },
+        {
+          "operand_rva": 4661274,
+          "target_rva": 52904364,
+          "original_bytes": "ac416703"
+        }
+      ],
+      "cases": 546,
+      "before_mismatches": 39,
+      "after_mismatches": 0,
+      "groups": [
+        {
+          "name": "InitialSelectedWeaponLockonFilter",
+          "cases": 32,
+          "before_mismatches": 14,
+          "after_mismatches": 0
+        },
+        {
+          "name": "TurretProjectilePriorityDistanceGate",
+          "cases": 66,
+          "before_mismatches": 11,
+          "after_mismatches": 0
+        },
+        {
+          "name": "ProjectileCandidateLockonGate",
+          "cases": 448,
+          "before_mismatches": 14,
+          "after_mismatches": 0
+        }
+      ],
+      "original_outputs_sha256": "c9852a881548daa5d48dddc21459419cfcd64f1cbbba66c97b609e60fc28f247",
+      "distance_setting": {
+        "name": "sv_botMeleeDist",
+        "pointer_rva": 52904364,
+        "registration": {
+          "rva": 323917,
+          "size": 42,
+          "sha256": "df93c8cc24a7a45a38550c9fa2a532871e70980f69b79b3be6e16b78ac842558"
+        },
+        "string_rva": 6511660
+      },
+      "float_profile": "FPCW027f/MXCSR1f80; original MULSS square and COMISS/JA. Corpus includes distance signedzero, qNaN/sNaN, infinities and finite/overflow squares. FP status not observed.",
+      "coverage": "Only three weapon-selection stage gates; first ends after initial selected-weapon filter, not complete output cmd.weapon; second ends before weapon-type/projectile-loop filter; third excludes held-slot/ammo/prior checks. Unchanged original native/UC regions plus real original getter and full nonnitrous helper. Endpoint reporting is outside original observed regions. Exact selected production prefix/conditions, compiled using layout adapters with every accessed field offset/width/type pinned by separately compiled actual-header layout-proof.cpp/object; copied source enums/getter/helper are exact production selections. Before uses frozen source from201f808; after uses modified production Bot_UpdateWeapon. All layout fixture entity/vehicle/bot/asset bytes immutable; cmd.weapon is sole allowed stage0 write. No whole687byte routine, live gameplay, invalid pointer dereference or arithmetic side effects claim.",
+      "limits": "Stage0 fixture starts cmd.weapon=1 and bot weapon0/2. Does not qualify initialized default-weapon asset lookup for cmd.weapon0, complete held-slot/ammo selection, fallback integration or live gameplay. Production fallback remains unchanged.",
+      "qualification": "Unchanged native original regions plus real getter/helper, independently qualified Unicorn, and exact selected production prefix/predicates agree. Original input and output hashes unchanged; combined native/C++ output has separate identity. Model field offsets/widths/types are pinned by compiled actual-header proof. Native endpoint instrumentation reports excluded stage boundaries only."
+    }
+  ],
+  "limits": [
+    "No claim of whole-game byte identity or complete online services.",
+    "Offline menu/platform exceptions remain intentional.",
+    "Debug-only controls are retained in Debug builds.",
+    "Original captures and historical failures remain under ignored build-re/; local tools/re workflow is intentionally ignored."
+  ]
+}

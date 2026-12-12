@@ -13,6 +13,7 @@
 #include <glass/glass_client.h>
 #include <xanim/xanim.h>
 #include <gfx_d3d/r_scene.h>
+#include <qcommon/common.h>
 
 void(__cdecl *const s_drawElemHandler[10])(FxDrawState *) =
 {
@@ -71,13 +72,12 @@ unsigned __int8 __cdecl FX_InterpolateColor(
                 float sampleLerpInv,
                 int channel)
 {
-    return (int)((float)((float)((float)((float)((float)refState->base.color[channel] * valueLerpInv)
+    return SnapFloatToInt((float)((float)((float)((float)((float)refState->base.color[channel] * valueLerpInv)
                                                                          + (float)((float)refState->amplitude.color[channel] * valueLerp))
                                                          * sampleLerpInv)
                                          + (float)((float)((float)((float)refState[1].base.color[channel] * valueLerpInv)
                                                                          + (float)((float)refState[1].amplitude.color[channel] * valueLerp))
-                                                         * sampleLerp))
-                         + 9.313225746154785e-10);
+                                                         * sampleLerp)));
 }
 
 void __cdecl FX_SetupVisualState(
@@ -87,16 +87,16 @@ void __cdecl FX_SetupVisualState(
                 float normTimeUpdateEnd,
                 FxElemPreVisualState *preVisState)
 {
-    float v5; // [esp+8h] [ebp-Ch]
-    float samplePoint; // [esp+Ch] [ebp-8h]
-
-    samplePoint = (float)elemDef->visStateIntervalCount * normTimeUpdateEnd;
-    v5 = floor(samplePoint);
-    preVisState->sampleLerp = samplePoint - (float)(int)v5;
-    preVisState->sampleLerpInv = 1.0 - preVisState->sampleLerp;
+    // BlackOpsMP 0x52d580: the setup does not clamp the time or sample index.
+    // In particular, time == 1 selects sample N with a zero interpolation weight.
+    const float samplePoint = static_cast<float>(elemDef->visStateIntervalCount) * normTimeUpdateEnd;
+    const float sampleFloor = static_cast<float>(floor(samplePoint));
+    const int sampleIndex = static_cast<int>(sampleFloor);
+    preVisState->sampleLerp = samplePoint - static_cast<float>(sampleIndex);
+    preVisState->sampleLerpInv = 1.0f - preVisState->sampleLerp;
     preVisState->elemDef = elemDef;
     preVisState->effect = effect;
-    preVisState->refState = &elemDef->visSamples[(int)v5];
+    preVisState->refState = &elemDef->visSamples[sampleIndex];
     preVisState->randomSeed = randomSeed;
     preVisState->distanceFade = 255;
 }

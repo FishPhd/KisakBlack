@@ -35,7 +35,7 @@ char __cdecl Player_IsPlayerUsingTurretNearby(gentity_s *ent)
             && clEnt->client->sess.connected == CON_CONNECTED
             && ((clEnt->client->ps.eFlags & 0x300) != 0
              || (clEnt->client->ps.weapFlags & 0x800) != 0
-             || clEnt->client->ps.weaponstate == 35)
+             || clEnt->client->ps.weaponstate == WEAPON_DEPLOYING)
             && Vec3DistanceSq(ent->client->ps.origin, clEnt->client->ps.origin) <= turretScanRadiusSq )
         {
             return 1;
@@ -134,7 +134,7 @@ char __cdecl Player_ActivateCmd(gentity_s *ent)
         {
             return 1;
         }
-        else if ( ent->client->ps.weaponstate < 20 || ent->client->ps.weaponstate > 25 )
+        else if ( ent->client->ps.weaponstate < WEAPON_OFFHAND_INIT || ent->client->ps.weaponstate > WEAPON_OFFHAND_END )
         {
             if ( ent->client->ps.cursorHint || ent->client->ps.mountAvailable )
             {
@@ -200,9 +200,9 @@ void __cdecl Player_ActivateHoldCmd(gentity_s *ent)
                 BG_AddPredictableEventToPlayerstate(0x25u, 0, &ent->client->ps);
             }
         }
-        else if ( ent->client->ps.weaponstate != 35
-                     && ent->client->ps.weaponstate != 36
-                     && ent->client->ps.weaponstate != 37
+        else if ( ent->client->ps.weaponstate != WEAPON_DEPLOYING
+                     && ent->client->ps.weaponstate != WEAPON_DEPLOYED
+                     && ent->client->ps.weaponstate != WEAPON_BREAKING_DOWN
                      && (ent->client->ps.eFlags & 0x300) == 0
                      && (ent->client->ps.pm_flags & 4) == 0
                      && ent->client->ps.weaponstate != 1
@@ -310,9 +310,9 @@ void __cdecl Player_ActivateDoubleTapCmd(gentity_s *ent)
     if ( Scr_IsSystemActive(1u, SCRIPTINSTANCE_SERVER)
         && ent->client->useHoldEntity.isDefined()
         && level.time - ent->client->lastSpawnTime >= g_useholdspawndelay->current.integer
-        && ent->client->ps.weaponstate != 35
-        && ent->client->ps.weaponstate != 36
-        && ent->client->ps.weaponstate != 37
+        && ent->client->ps.weaponstate != WEAPON_DEPLOYING
+        && ent->client->ps.weaponstate != WEAPON_DEPLOYED
+        && ent->client->ps.weaponstate != WEAPON_BREAKING_DOWN
         && (ent->client->ps.eFlags & 0x300) == 0
         && (ent->client->ps.pm_flags & 4) == 0 )
     {
@@ -384,10 +384,10 @@ void __cdecl Player_UpdateCursorHints(gentity_s *ent)
             && (ent->client->ps.pm_flags & 8) == 0
             && (ps->eFlags2 & 0x10000000) == 0
             && (ps->weapFlags & 0x100000) == 0
-            && (ps->weaponstate < 20 || ps->weaponstate > 24) )
+            && (ps->weaponstate < WEAPON_OFFHAND_INIT || ps->weaponstate > WEAPON_OFFHAND) )
         {
             if ( !Player_IsPlayerUsingTurretNearby(ent)
-                && (ent->client->ps.mountAvailable || ps->weaponstate == 35 || ps->weaponstate == 36 || ps->weaponstate == 37) )
+                && (ent->client->ps.mountAvailable || ps->weaponstate == WEAPON_DEPLOYING || ps->weaponstate == WEAPON_DEPLOYED || ps->weaponstate == WEAPON_BREAKING_DOWN) )
             {
                 ps->cursorHintEntIndex = 1023;
                 return;
@@ -562,9 +562,7 @@ int Player_GetUseList(gentity_s *ent, useList_t *useList, int prevHintEntIndex)
     float origin[3]; // [esp+130Ch] [ebp-98h] BYREF
     //float v26; // [esp+1310h] [ebp-94h]
     //float v27; // [esp+1314h] [ebp-90h]
-    float v28; // [esp+1318h] [ebp-8Ch] BYREF
-    float v29; // [esp+131Ch] [ebp-88h]
-    float v30; // [esp+1320h] [ebp-84h]
+    float v28[3]; // [esp+1318h] [ebp-8Ch] BYREF
     float v31; // [esp+1324h] [ebp-80h]
     float mins[3]; // [esp+1328h] [ebp-7Ch] BYREF
     float v33; // [esp+1334h] [ebp-70h]
@@ -588,9 +586,7 @@ int Player_GetUseList(gentity_s *ent, useList_t *useList, int prevHintEntIndex)
     playerState_s *ps; // [esp+138Ch] [ebp-18h]
     team_t team; // [esp+1390h] [ebp-14h]
     float v53; // [esp+1394h] [ebp-10h]
-    float v54; // [esp+1398h] [ebp-Ch] BYREF
-    float v55; // [esp+139Ch] [ebp-8h]
-    float v56; // [esp+13A0h] [ebp-4h]
+    float v54[3]; // [esp+1398h] [ebp-Ch] BYREF
     gentity_s *ent2; // [esp+13ACh] [ebp+8h]
 
     v31 = 256.0f;
@@ -617,12 +613,12 @@ int Player_GetUseList(gentity_s *ent, useList_t *useList, int prevHintEntIndex)
     v37 = 0;
     G_GetPlayerViewOrigin(ps, origin);
     BG_GetPlayerViewDirection(ps, forward, 0, 0);
-    v54 = ps->origin[0] + -15.0;
-    v55 = ps->origin[1] + -15.0;
-    v56 = ps->origin[2] + 0.0;
-    v28 = ps->origin[0] + 15.0;
-    v29 = ps->origin[1] + 15.0;
-    v30 = ps->origin[2] + 70.0;
+    v54[0] = ps->origin[0] + -15.0;
+    v54[1] = ps->origin[1] + -15.0;
+    v54[2] = ps->origin[2] + 0.0;
+    v28[0] = ps->origin[0] + 15.0;
+    v28[1] = ps->origin[1] + 15.0;
+    v28[2] = ps->origin[2] + 70.0;
     mins[0] = origin[0] - v34;
     mins[1] = origin[1] - v35;
     mins[2] = origin[2] - v36;
@@ -638,14 +634,14 @@ int Player_GetUseList(gentity_s *ent, useList_t *useList, int prevHintEntIndex)
         {
             if (gEnt->classname == scr_const.trigger_use_touch)
             {
-                if (gEnt->r.absmin[0] <= v28
-                    && v54 <= gEnt->r.absmax[0]
-                    && gEnt->r.absmin[1] <= v29
-                    && v55 <= gEnt->r.absmax[1]
-                    && gEnt->r.absmin[2] <= v30
-                    && v56 <= gEnt->r.absmax[2])
+                if (gEnt->r.absmin[0] <= v28[0]
+                    && v54[0] <= gEnt->r.absmax[0]
+                    && gEnt->r.absmin[1] <= v28[1]
+                    && v54[1] <= gEnt->r.absmax[1]
+                    && gEnt->r.absmin[2] <= v28[2]
+                    && v54[2] <= gEnt->r.absmax[2])
                 {
-                    if (SV_EntityContact(&v54, &v28, gEnt))
+                    if (SV_EntityContact(v54, v28, gEnt))
                     {
                         useList[v42].score = -256.0f;
                         useList[v42++].ent = gEnt;

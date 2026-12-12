@@ -1,4 +1,5 @@
 #include "live_stats.h"
+#include "training_profile.h"
 #include <universal/assertive.h>
 #include "live_storage.h"
 #include "live_win.h"
@@ -18,6 +19,9 @@
 #include <server_mp/sv_main_mp.h>
 #include "live_storage_win.h"
 #include <ddl/ddl_cmd.h>
+#include <universal/com_files.h>
+#include <ddl/ddl_buffer.h>
+#include <database/db_registry.h>
 
 const char *lbTypeEnum_7[17] =
 {
@@ -129,7 +133,7 @@ int __cdecl LiveStats_GetDDLHeaderVersion(unsigned __int8 *statsBuffer)
 
 int __cdecl LiveStats_ValidateGlobalWithDDL(int controllerIndex)
 {
-    char backupBuffer[40172]; // [esp+0h] [ebp-9CF8h] BYREF
+    char backupBuffer[STATS_BUFFER_SIZE]; // [esp+0h] [ebp-9CF8h] BYREF
     char *buffer; // [esp+9CF0h] [ebp-8h]
     int bufferSize; // [esp+9CF4h] [ebp-4h]
 
@@ -145,8 +149,8 @@ int __cdecl LiveStats_ValidateGlobalWithDDL(int controllerIndex)
         LiveStorage_SetStatsDDLValidated(controllerIndex, STATS_LOCATION_NORMAL, 1);
         return 1;
     }
-    else if ( DDL_FixBufferVersion(buffer, g_statsDDL, "ddl_mp/stats.ddl", backupBuffer, 40168)
-                 || DDL_FixBufferVersion(buffer, g_statsDDL, "ddl_mp/stats_archive.ddl", backupBuffer, 40168) )
+    else if ( DDL_FixBufferVersion(buffer, g_statsDDL, "ddl_mp/stats.ddl", backupBuffer, STATS_BUFFER_SIZE)
+                 || DDL_FixBufferVersion(buffer, g_statsDDL, "ddl_mp/stats_archive.ddl", backupBuffer, STATS_BUFFER_SIZE) )
     {
         DDL_NoCheckPrintWarning(
             "DDL: Stats buffer updated to version %d for controller index %d.\n",
@@ -163,7 +167,8 @@ int __cdecl LiveStats_ValidateGlobalWithDDL(int controllerIndex)
 
 int __cdecl LiveStats_CanPerformStatOperation(int controllerIndex)
 {
-    if ( !Live_IsUserSignedInToLive() || !Live_IsUserSignedInToDemonware(controllerIndex) )
+    if (!TrainingProfile_IsLocal(controllerIndex)
+        && (!Live_IsUserSignedInToLive() || !Live_IsUserSignedInToDemonware(controllerIndex)))
         return 0;
     if ( LiveStorage_DoWeHaveCurrentStats(controllerIndex) )
     {
@@ -293,7 +298,7 @@ unsigned int __cdecl LiveStats_GetDIntStatFromBase(
     return DDL_GetInt(searchState, (char *)buffer);
 }
 
-unsigned int __cdecl LiveStats_GetDInt64Stat(int controllerIndex, ddlState_t *searchState)
+unsigned __int64 __cdecl LiveStats_GetDInt64Stat(int controllerIndex, ddlState_t *searchState)
 {
     bool v3; // [esp+3h] [ebp-9h]
     persistentStats *buffer; // [esp+8h] [ebp-4h]
@@ -381,8 +386,14 @@ char __cdecl LiveStats_GetIntPlayerStatInternal(int *outInt, int pathDepth, cons
         DDL_PrintError("DDL:Error getting player stat value for %s.\n", (const char *)statName);
         return 0;
     }
-    if ( !xblive_basictraining || !xblive_basictraining->current.enabled )
-        LiveStats_GetBasicTrainingState((unsigned __int8 *)buffer);
+    // Original integer-stat routing: global permission is bypassed for training
+    // buffers and dedicated servers. Forced-base readers deliberately skip this.
+    if ( !(xblive_basictraining && xblive_basictraining->current.enabled
+            || LiveStats_GetBasicTrainingState((unsigned __int8 *)buffer))
+        && !IsDedicatedServer() && searchState.member->permission == 2 )
+    {
+        buffer = (char *)LiveStorage_GetStatsBuffer(0, STATS_LOCATION_GLOBAL, 1);
+    }
     if ( DDL_GetValue(&searchState, &result, buffer) )
     {
         *outInt = result.intValue;
@@ -451,7 +462,7 @@ unsigned int __cdecl LiveStats_GetDIntStatFromForcedBase(int controllerIndex, dd
         return 0;
 }
 
-unsigned int __cdecl LiveStats_GetDInt64StatFromForcedBase(int controllerIndex, ddlState_t *searchState, char *buffer)
+unsigned __int64 __cdecl LiveStats_GetDInt64StatFromForcedBase(int controllerIndex, ddlState_t *searchState, char *buffer)
 {
     if ( controllerIndex
         && !Assert_MyHandler(
@@ -576,6 +587,9 @@ char __cdecl LiveStats_SetIntPlayerStatInternal(
 {
     ddlState_t searchState; // [esp+8h] [ebp-10h] BYREF
 
+    if ( fs_gameDirVar && *fs_gameDirVar->current.string )
+        return 0;
+
     if ( !path && !Assert_MyHandler("C:\\projects_pc\\cod\\codsrc\\src\\live\\live_stats.cpp", 765, 0, "%s", "path") )
         __debugbreak();
     if ( !*path && !Assert_MyHandler("C:\\projects_pc\\cod\\codsrc\\src\\live\\live_stats.cpp", 766, 0, "%s", "path[ 0 ]") )
@@ -594,8 +608,12 @@ char __cdecl LiveStats_SetIntPlayerStatInternal(
     }
     if ( path && *path && pathDepth <= 8 && DDL_MoveToPath(&g_statsRootState, &searchState, pathDepth, path) )
     {
-        if ( !xblive_basictraining || !xblive_basictraining->current.enabled )
-            LiveStats_GetBasicTrainingState((unsigned __int8 *)buffer);
+        if ( !(xblive_basictraining && xblive_basictraining->current.enabled
+                || LiveStats_GetBasicTrainingState((unsigned __int8 *)buffer))
+            && !IsDedicatedServer() && searchState.member->permission == 2 )
+        {
+            buffer = (char *)LiveStorage_GetStatsBuffer(0, STATS_LOCATION_GLOBAL, 1);
+        }
         if ( DDL_SetInt(&searchState, statValue, buffer) )
             return 1;
     }
@@ -752,6 +770,11 @@ void __cdecl LiveStats_ProcessStatChangedData(
     int byteCount; // [esp+8h] [ebp-50h]
     char binaryData[68]; // [esp+10h] [ebp-48h] BYREF
 
+    // DDL_SetRawBytes addresses the payload after the DDL header.
+    if (size <= 0 || size > 16 || offset < 0
+        || offset > bufferSize - static_cast<int>(sizeof(ddlBufferHeader_t)) - size)
+        return;
+
     byteCount = 0;
     memset(binaryData, 0, 0x40u);
     for ( i = 0; i < 2 * size; ++i )
@@ -807,10 +830,12 @@ void __cdecl LiveStats_SetStatChanged(int controllerIndex, const char *hexMsg)
         runCount = 0;
         while ( i < strlen(hexMsg) )
         {
+            if (!((hexMsg[i] >= '0' && hexMsg[i] <= '9') || (hexMsg[i] >= 'A' && hexMsg[i] <= 'F')))
+                return;
             statChangeCommand[runCount] = hexMsg[i];
             if ( sizeFound && runCount == 2 * size - 1 )
             {
-                LiveStats_ProcessStatChangedData(controllerIndex, (char *)buffer, 40168, startOffset, size, statChangeCommand);
+                LiveStats_ProcessStatChangedData(controllerIndex, (char *)buffer, STATS_BUFFER_SIZE, startOffset, size, statChangeCommand);
                 runCount = 0;
                 offsetFound = 0;
                 sizeFound = 0;
@@ -1563,10 +1588,10 @@ char __cdecl LiveStats_MoveToProItemVersion(ddlState_t *searchState, int itemInd
     const ddlState_t *RootDDLState; // eax
     char *v5; // [esp-Ch] [ebp-Ch]
 
-    va("%d", challengeIndex);
+    const char *challenge = va("%d", challengeIndex);
     v5 = va("%d", itemIndex);
     RootDDLState = LiveStats_GetRootDDLState();
-    if ( DDL_MoveTo(RootDDLState, searchState, 4, "itemStats", v5) )
+    if ( DDL_MoveTo(RootDDLState, searchState, 4, "itemStats", v5, "isProVersionUnlocked", challenge) )
         return 1;
     DDL_PrintError("DDL: Error could not find item version unlocked %d challenge %d\n", itemIndex, challengeIndex);
     return 0;
@@ -1752,7 +1777,8 @@ void __cdecl LiveStats_CompareStatsVsStableBuffer(int controllerIndex)
                 liveStatsBuffer,
                 oldStatsBuffer,
                 &searchStateStats,
-                &searchStateBests);
+                &searchStateBests,
+                "");
         while ( DDL_IterateNext(&searchStateStats, &searchStateStats)
                  && DDL_IterateNext(&searchStateBests, &searchStateBests) );
     }
@@ -1791,7 +1817,8 @@ void __cdecl LiveStats_CompareStatsVsStableBuffer(int controllerIndex)
                             liveStatsBuffer,
                             oldStatsBuffer,
                             &searchStateGameModeCurrentStats,
-                            &searchStateGameModeBests);
+                            &searchStateGameModeBests,
+                            gameModeName);
                 }
                 while ( DDL_IterateNext(&searchStateGameModeBests, &searchStateGameModeBests) );
             }
@@ -2062,16 +2089,18 @@ char __cdecl LiveStats_UpdateAttachmentStatsMilestones(
 }
 
 char __cdecl LiveStats_UpdatePersonalBest(
-                int __formal,
+                int controllerIndex,
                 char *liveStatsBuffer,
                 char *oldStatsBuffer,
                 ddlState_t *searchStateStats,
-                ddlState_t *searchStateBests)
+                ddlState_t *searchStateBests,
+                const char *prefix)
 {
-    unsigned int currentValue; // [esp+0h] [ebp-10h]
-    signed int currentBest; // [esp+4h] [ebp-Ch]
-    signed int matchDelta; // [esp+8h] [ebp-8h]
-    unsigned int lastValue; // [esp+Ch] [ebp-4h]
+    if ( s_currentPersonalBest[controllerIndex] >= 1000 )
+    {
+        Com_PrintError(16, "Tried to add too many personal bests to list - only %d are supported.\n", 1000);
+        return 0;
+    }
 
     if ( (!liveStatsBuffer || !oldStatsBuffer || !searchStateStats || !searchStateBests)
         && !Assert_MyHandler(
@@ -2085,21 +2114,19 @@ char __cdecl LiveStats_UpdatePersonalBest(
     }
     if ( !liveStatsBuffer || !oldStatsBuffer || !searchStateStats || !searchStateBests )
         return 0;
-    currentValue = DDL_GetInt(searchStateStats, liveStatsBuffer);
-    lastValue = DDL_GetInt(searchStateStats, oldStatsBuffer);
-    currentBest = DDL_GetInt(searchStateBests, liveStatsBuffer);
-    matchDelta = currentValue - lastValue;
-    if ( (int)(currentValue - lastValue) < 0 )
-    {
-        Com_PrintWarning(
-            15,
-            "Negative delta, %u currentvalue, %u lastvalue, stat %s %i\n",
-            currentValue,
-            lastValue,
-            searchStateStats->member->name,
-            searchStateStats->member->offset);
+    const unsigned int currentValue = DDL_GetInt(searchStateStats, liveStatsBuffer);
+    const unsigned int lastValue = DDL_GetInt(searchStateStats, oldStatsBuffer);
+    const unsigned int currentBest = DDL_GetInt(searchStateBests, liveStatsBuffer);
+    const unsigned int matchDelta = currentValue - lastValue;
+    if ( !matchDelta )
         return 0;
-    }
+
+    personalBest_t *best = &s_personalBests[controllerIndex][s_currentPersonalBest[controllerIndex]];
+    best->value = (int)matchDelta;
+    best->delta = (int)(matchDelta - currentBest);
+    best->name = searchStateBests->ddl->enumList[searchStateBests->member->enumIndex].members[searchStateBests->arrayIndex];
+    best->prefix = prefix;
+    ++s_currentPersonalBest[controllerIndex];
     if ( matchDelta > currentBest )
         DDL_SetInt(searchStateBests, matchDelta, liveStatsBuffer);
     return 1;
@@ -2318,9 +2345,13 @@ char __cdecl LiveStats_UpdatetBestMatchAccuracy(char *liveStatsBuffer, char *old
     matchHits = LiveStats_GetPlayerStat("PlayerStatsList", "HITS", liveStatsBuffer) - oldHits;
     if ( currentShots == oldShots )
         return 0;
-    if ( 10000 * matchHits / matchShots <= LiveStats_GetPlayerStat("HighestStats", "HIGHEST_ACCURACY", oldStatsBuffer) )
+    // Original x87 arithmetic widens before multiplication and truncates to a
+    // signed 64-bit integer before retaining its low DWORD.
+    const double numerator = (double)matchHits * 10000.0;
+    const unsigned int accuracy = (unsigned int)(__int64)(numerator / (double)matchShots);
+    if ( accuracy <= LiveStats_GetPlayerStat("HighestStats", "HIGHEST_ACCURACY", oldStatsBuffer) )
         return 0;
-    LiveStats_SetPlayerStat("HighestStats", "HIGHEST_ACCURACY", liveStatsBuffer, 10000 * matchHits / matchShots);
+    LiveStats_SetPlayerStat("HighestStats", "HIGHEST_ACCURACY", liveStatsBuffer, accuracy);
     return 1;
 }
 
@@ -4195,7 +4226,7 @@ unsigned __int64 __cdecl LiveStats_ReadXUIDFromStats()
     if ( DDL_MoveTo(&g_statsRootState, &searchState, 1, "PlayerXUID") )
     {
         buff = LiveStorage_GetStatsBuffer(0, STATS_LOCATION_NORMAL, 1);
-        LODWORD(v0) = DDL_GetInt64(&searchState, (char *)buff);
+        v0 = DDL_GetInt64(&searchState, (char *)buff);
         return v0;
     }
     else if ( !Assert_MyHandler(
@@ -4481,13 +4512,11 @@ void __cdecl LiveStats_GetNemesisXuid(int controllerIndex, unsigned __int64 *nem
 {
 #ifdef KISAK_LIVE_SERVICE
     const ddlState_t *RootDDLState; // eax
-    int v3; // edx
     ddlState_t ddlState; // [esp+0h] [ebp-10h] BYREF
 
     RootDDLState = LiveStats_GetRootDDLState();
     DDL_MoveTo(RootDDLState, &ddlState, 2, "AfterActionReportStats", "nemesisXuid");
-    *(unsigned int *)nemesisXuid = LiveStats_GetDInt64Stat(controllerIndex, &ddlState);
-    *((unsigned int *)nemesisXuid + 1) = v3;
+    *nemesisXuid = LiveStats_GetDInt64Stat(controllerIndex, &ddlState);
 #endif
 }
 
@@ -4627,7 +4656,6 @@ void __cdecl LiveStats_PresetigeStatsResetCmd()
 
 void __cdecl SV_UpdatePersonalBestsForClient(int clientnum)
 {
-#ifdef KISAK_LIVE
     char *v1; // eax
     ddlState_t searchStateGameModeBests; // [esp+4h] [ebp-94h] BYREF
     const char *gameModeName; // [esp+14h] [ebp-84h]
@@ -4694,7 +4722,7 @@ void __cdecl SV_UpdatePersonalBestsForClient(int clientnum)
                     SV_SetItemNewForClient(liveStatsBuffer, itemNumber, newRank, newPrestige);
                 }
                 v1 = va("%d", itemNumber);
-                if ( DDL_MoveTo(&g_statsRootState, &searchStateStats, 3, "ItemStats", v1)
+                if ( DDL_MoveTo(&g_statsRootState, &searchStateStats, 3, "ItemStats", v1, "stats")
                     && DDL_IterateFirst(&searchStateStats, &searchStateStats) )
                 {
                     do
@@ -4728,7 +4756,7 @@ void __cdecl SV_UpdatePersonalBestsForClient(int clientnum)
             && DDL_IterateFirst(&searchStateBests, &searchStateBests) )
         {
             do
-                LiveStats_UpdatePersonalBest(0, liveStatsBuffer, oldStatsBuffer, &searchStateStats, &searchStateBests);
+                LiveStats_UpdatePersonalBest(0, liveStatsBuffer, oldStatsBuffer, &searchStateStats, &searchStateBests, "");
             while ( DDL_IterateNext(&searchStateStats, &searchStateStats)
                      && DDL_IterateNext(&searchStateBests, &searchStateBests) );
         }
@@ -4758,7 +4786,8 @@ void __cdecl SV_UpdatePersonalBestsForClient(int clientnum)
                                 liveStatsBuffer,
                                 oldStatsBuffer,
                                 &searchStateGameModeCurrentStats,
-                                &searchStateGameModeBests);
+                                &searchStateGameModeBests,
+                                gameModeName);
                         }
                     }
                     while ( DDL_IterateNext(&searchStateGameModeBests, &searchStateGameModeBests) );
@@ -4766,7 +4795,6 @@ void __cdecl SV_UpdatePersonalBestsForClient(int clientnum)
             }
         }
     }
-#endif
 }
 
 cmd_function_s LiveStats_StatSetByNameCmd_VAR;
@@ -4785,9 +4813,49 @@ cmd_function_s LiveStats_BuildAttachmentsListCmd_VAR;
 cmd_function_s LiveStats_PresetigeStatsResetCmd_VAR;
 
 bool s_initCalledOnce = false;
+#ifndef KISAK_LIVE
+static ddlDef_t *LiveStats_SelectOfflineStatsDDL(ddlDef_t *latest)
+{
+    const int payloadBits = (LiveStorage_GetStatsBufferSize() - sizeof(ddlBufferHeader_t)) * 8;
+    if (!latest || latest->size <= payloadBits || !Dvar_GetBool("ui_offlinePlay"))
+        return latest;
+
+    // Later retail assets can contain schemas larger than the original MP
+    // buffers. Use an archived schema that fits, without changing those buffers
+    // or disabling DDL validation. Online builds retain the original selection.
+    ddlDef_t *compatible = nullptr;
+    const char *assets[] = { "ddl_mp/stats.ddl", "ddl_mp/stats_archive.ddl" };
+    for (const char *asset : assets)
+    {
+        ddlRoot_t *root = DB_FindXAssetHeader(ASSET_TYPE_DDL, (char *)asset, false, -1).ddlRoot;
+        if (root && DB_IsXAssetDefault(ASSET_TYPE_DDL, asset))
+            continue;
+        for (ddlDef_t *candidate = root ? root->ddlDef : nullptr; candidate; candidate = candidate->next)
+        {
+            Com_Printf(16, "[Kisak] Stats DDL candidate %s v%d: %d bytes\n", asset,
+                candidate->version, candidate->size / 8 + (candidate->size % 8 != 0)
+                    + static_cast<int>(sizeof(ddlBufferHeader_t)));
+            if (candidate->size >= 0 && candidate->size <= payloadBits
+                && (!compatible || candidate->version > compatible->version))
+                compatible = candidate;
+        }
+    }
+    if (compatible)
+    {
+        Com_Printf(16, "[Kisak] Offline stats: using DDL v%d instead of oversized v%d\n",
+            compatible->version, latest->version);
+        return compatible;
+    }
+    return latest;
+}
+#endif
+
 void __cdecl LiveStats_Init()
 {
     g_statsDDL = DDL_LoadAsset("ddl_mp/stats.ddl");
+#ifndef KISAK_LIVE
+    g_statsDDL = LiveStats_SelectOfflineStatsDDL(g_statsDDL);
+#endif
     DDL_Reset(&g_statsCacState, g_statsDDL);
     DDL_MoveToName(&g_statsCacState, &g_statsCacState, "CacLoadouts");
     DDL_Reset(&g_statsActiveContractsState, g_statsDDL);

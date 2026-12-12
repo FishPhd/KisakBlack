@@ -17,7 +17,7 @@ Learn about the Development of KisakBlack here: [https://lwss.github.io/Kisak-Bl
 
 
 ## How to build
-1) Install the above requirements and Clone repo
+1) Install the above requirements and Clone repo (`git clone https://github.com/swagsoftware/kisakblack --recursive`)
 2) create a `/build` folder
 3) `CMAKE .. -G"Visual Studio 17 2022" -DCMAKE_GENERATOR_PLATFORM=WIN32`
 4) Open the generated .sln file
@@ -36,6 +36,12 @@ However, there is a non-zero chance of some type of binary exploitation when pla
 (Use the **[issues](https://github.com/SwagSoftware/KisakBlack/issues)** section)
 
 ## Troubleshooting
+- **Play menu says an internet connection is required**:
+  - Builds without `KISAK_LIVE` default to `ui_offlinePlay 1`, allowing the existing Play menu to pass its sign-in and connecting-screen checks for local testing. Set `ui_offlinePlay 0` to require Steam sign-in and the original service-readiness checks instead. This is a menu/platform exception, not a restoration of Demonware matchmaking, downloaded stats, or playlists.
+  - Use **Play > Combat Training > Start Match**, then choose a class. Release builds use the retail bot movement and combat paths; the developer `sv_botsAllowMovement` and attack switches only gate Debug builds. `bot_status` prints the roster, teams, positions, movement commands, paths, kills, and deaths for local diagnosis.
+- **Combat Training reports that the DDL needs 40548 bytes**:
+  - The PC retail stats capacity is now restored to 40960 bytes, so schema v100 (40548 bytes) fits without an archive downgrade. Stats metadata and dirty-byte tracking use the matching capacity. The offline compatible-schema fallback remains available for oversized assets; DDL bounds checks still reject data when no compatible schema exists.
+  - If one team has no bots, check `sv_maxclients`: the default is 18, and a previously saved smaller value can exhaust the available slots before friendly bots join. Friendly count includes the human player; six friends and six enemies means five friendly bots and six enemy bots.
 - ***Can't Connect to Dedicated Server*** :
   -  Check `net_ip` and `net_port`, the server will increment the port if the preferred one isn't available but the client won't sweep upwards.
  - ***DLL Error upon launch*** :

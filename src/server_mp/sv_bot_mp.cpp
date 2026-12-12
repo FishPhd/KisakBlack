@@ -19,6 +19,7 @@
 #include <client_mp/g_client_mp.h>
 #include <game/g_debug.h>
 #include <game/g_bsp.h>
+#include <game/g_scr_vehicle.h>
 
 const char *botNames[47] =
 {
@@ -76,6 +77,7 @@ const dvar_t *sv_botsForceStand;
 const dvar_t *sv_botsForceCrouch;
 const dvar_t *sv_botsForceProne;
 const dvar_t *sv_botsPressAttackBtn;
+const dvar_t *sv_botMeleeDist;
 const dvar_t *sv_botsPressMeleeBtn;
 const dvar_t *sv_botsForceFragOnly;
 const dvar_t *sv_botsForceSpecialOnly;
@@ -124,6 +126,35 @@ bot_info_t botInfos[32];
 float g_botFovCos;
 
 float botFov = -1.0f;
+void SV_BotStatus_f()
+{
+    if (!com_sv_running->current.enabled)
+    {
+        Com_Printf(0, "bot_status: no server running\n");
+        return;
+    }
+    Com_Printf(0, "bot_status time=%d nodes=%d debug_movement=%d debug_fire=%d debug_melee=%d friends=%d enemies=%d\n",
+        svs.time, gameWorldMp.path.nodeCount, sv_botsAllowMovement->current.enabled,
+        sv_botsPressAttackBtn->current.enabled, sv_botsPressMeleeBtn->current.enabled,
+        Dvar_GetInt("bot_friends"), Dvar_GetInt("bot_enemies"));
+    for (int i = 0; i < com_maxclients->current.integer; ++i)
+    {
+        const client_t &client = svs.clients[i];
+        if (client.header.state == CS_FREE || !client.gentity || !client.gentity->client)
+            continue;
+        const gclient_s &player = *client.gentity->client;
+        const bot_info_t &info = botInfos[i];
+        Com_Printf(0, "bot_status client=%d bot=%d name=%s state=%d team=%d health=%d flags=%x "
+            "origin=%.1f,%.1f,%.1f cmd=%d,%d time=%d path=%d enemy=%d kills=%d deaths=%d\n",
+            i, client.bIsTestClient, client.name, client.header.state, player.sess.cs.team,
+            client.gentity->health, player.flags, player.ps.origin[0], player.ps.origin[1],
+            player.ps.origin[2], client.lastUsercmd.forwardmove, client.lastUsercmd.rightmove,
+            client.lastUsercmd.serverTime, info.path.wPathLen,
+            info.threat.enemy ? info.threat.enemy->s.number : -1,
+            player.sess.cs.score.kills, player.sess.cs.score.deaths);
+    }
+}
+
 const char right_0[4] =
 { '\x81', '\xC0', '@', '\x7F' };
 
@@ -324,22 +355,23 @@ void __cdecl SV_BotThink(client_t *bot, usercmd_s *cmd)
     if ( fabs(botFov - sv_botFov->current.value) > 0.000001 )
     {
         botFov = sv_botFov->current.value;
-        g_botFovCos = cos((float)((float)(botFov * 0.5) * 0.017453292));
+        g_botFovCos = cos((float)(DEG2RAD((float)(botFov * 0.5))));
     }
     cmd->serverTime = svs.time;
     Bot_UpdateTimedAction(&botInfo->adsEndTime);
     Bot_UpdateTimedAction(&botInfo->pitchEndTime);
     Bot_UpdateTimedAction(&botInfo->crouchEndTime);
     Bot_UpdateTimedAction(&botInfo->useButtonEndTime);
-    if ( (bot->gentity->client->flags & 4) != 0 )
+    if ( (bot->gentity->client->flags & 0x14) != 0 )
     {
         cmd->forwardmove = 0;
         cmd->rightmove = 0;
         if ( botInfo->useButtonEndTime )
         {
-            cmd->button_bits.setBit(9);
             cmd->button_bits.setBit(5);
         }
+        if (botInfo->weapon)
+            cmd->weapon = botInfo->weapon;
         bot->header.deltaMessage = bot->header.netchan.outgoingSequence - 1;
         return;
     }
@@ -356,9 +388,15 @@ void __cdecl SV_BotThink(client_t *bot, usercmd_s *cmd)
         {
             for ( j = 0; j < 2; ++j )
                 cmd->button_bits.array[j] = 0;
-            cmd->button_bits.setBit(9);
             cmd->button_bits.setBit(5);
         }
+        if (botInfo->flags & 0x1000)
+        {
+            cmd->button_bits.resetBit(1);
+            cmd->button_bits.setBit(0);
+            botInfo->flags &= ~0x1000;
+        }
+#ifdef _DEBUG
         if ( sv_botsForceStand->current.enabled )
         {
             cmd->button_bits.resetBit(9);
@@ -381,6 +419,7 @@ void __cdecl SV_BotThink(client_t *bot, usercmd_s *cmd)
             cmd->button_bits.resetBit(0x2C);
             cmd->button_bits.resetBit(0xC);
         }
+#endif
         bot->header.deltaMessage = bot->header.netchan.outgoingSequence - 1;
     }
 }
@@ -402,6 +441,11 @@ void __cdecl Bot_UpdateTimedAction(int *timedAction)
 {
     if ( svs.time >= *timedAction )
         *timedAction = 0;
+}
+
+static bool Bot_IsNonNitrousVehicle(const gentity_s *enemy)
+{
+    return enemy && enemy->scr_vehicle && !enemy->scr_vehicle->nitrousVehicle;
 }
 
 void __cdecl Bot_UpdateSight(bot_info_t *botInfo, const client_t *bot)
@@ -464,7 +508,7 @@ void __cdecl Bot_UpdateSight(bot_info_t *botInfo, const client_t *bot)
         context.passEntityNum1 = botInfo->threat.enemy->s.number;
         context.mask = 0x2818001;
         v6 = botInfo->threat.enemy;
-        if ( v6 && v6->scr_vehicle )
+        if ( Bot_IsNonNitrousVehicle(v6) )
             context.mask &= ~0x10000u;
         hadSight = botInfo->sightHitNum == 0;
         SV_SightTracePoint(&botInfo->sightHitNum, botOrigin, enemyOrigin, &context);
@@ -890,9 +934,7 @@ bool __cdecl Bot_ThreatSightCheck(const client_t *bot, const gentity_s *enemy, f
 
 void __cdecl Bot_UpdateWeapon(const bot_info_t *botInfo, const client_t *bot, usercmd_s *cmd)
 {
-    char v3; // [esp+0h] [ebp-44h]
     bool v4; // [esp+4h] [ebp-40h]
-    const gentity_s *v5; // [esp+1Ch] [ebp-28h]
     const gentity_s *enemy; // [esp+20h] [ebp-24h]
     int k; // [esp+2Ch] [ebp-18h]
     int j; // [esp+30h] [ebp-14h]
@@ -904,7 +946,8 @@ void __cdecl Bot_UpdateWeapon(const bot_info_t *botInfo, const client_t *bot, us
 
     //PIXBeginNamedEvent(-1, "Bot_UpdateWeapon");
     ps = G_GetPlayerState(bot->gentity->s.number);
-    if ( ps->ps.weaponstate )
+    if ( ps->ps.weaponstate != WEAPON_READY
+        && (ps->ps.weaponstate < WEAPON_SPRINT_RAISE || ps->ps.weaponstate > WEAPON_SPRINT_DROP) )
     {
         //if ( g_DXDeviceThread != GetCurrentThreadId() )
         //    return;
@@ -912,11 +955,18 @@ void __cdecl Bot_UpdateWeapon(const bot_info_t *botInfo, const client_t *bot, us
     }
     if ( botInfo->weapon )
         cmd->weapon = botInfo->weapon;
+    weapDef = BG_GetWeaponDef(cmd->weapon);
+    if ( weapDef->requireLockonToFire && !Bot_IsNonNitrousVehicle(botInfo->threat.enemy) )
+        cmd->weapon = 0;
     enemy = botInfo->threat.enemy;
     v4 = enemy && enemy->pTurretInfo;
-    if ( v4 || ((v5 = botInfo->threat.enemy) == 0 || !v5->scr_vehicle ? (v3 = 0) : (v3 = 1), v3) )
+    if ( v4 || Bot_IsNonNitrousVehicle(botInfo->threat.enemy) )
     {
-        if ( BG_GetWeaponDef(botInfo->weapon)->weapType != WEAPTYPE_PROJECTILE )
+        weapDef = BG_GetWeaponDef(botInfo->weapon);
+        enemy = botInfo->threat.enemy;
+        if ( !(enemy && enemy->pTurretInfo
+            && (float)(sv_botMeleeDist->current.value * sv_botMeleeDist->current.value) > botInfo->threat.distSq)
+            && weapDef->weapType != WEAPTYPE_PROJECTILE )
         {
             for ( i = 0; i < 15; ++i )
             {
@@ -928,6 +978,7 @@ void __cdecl Bot_UpdateWeapon(const bot_info_t *botInfo, const client_t *bot, us
                         {
                             weapDef = BG_GetWeaponDef(ps->ps.heldWeapons[i].weapon);
                             if ( weapDef->weapType != WEAPTYPE_BOMB
+                                && (!weapDef->requireLockonToFire || Bot_IsNonNitrousVehicle(botInfo->threat.enemy))
                                 && weapDef->weapClass != WEAPCLASS_PISTOL
                                 && weapDef->weapClass != WEAPCLASS_TURRET
                                 && weapDef->weapType == WEAPTYPE_PROJECTILE )
@@ -996,6 +1047,8 @@ void __cdecl Bot_UpdateMovement(bot_info_t *botInfo, const client_t *bot, usercm
     const gentity_s *enemy; // [esp+1Ch] [ebp-20h]
 
     //PIXBeginNamedEvent(-1, "Bot_UpdateMovement");
+#ifdef _DEBUG
+    // This developer gate is absent from retail Bot_UpdateMovement (0x874440).
     if ( !sv_botsAllowMovement->current.enabled )
     {
         cmd->forwardmove = 0;
@@ -1008,6 +1061,7 @@ void __cdecl Bot_UpdateMovement(bot_info_t *botInfo, const client_t *bot, usercm
         //    return;
         goto LABEL_31;
     }
+#endif
     if ( (bot->gentity->client->ps.pm_flags & 4) != 0 || (bot->gentity->client->ps.pm_flags & 0x4000) != 0 )
     {
         Bot_UpdateMantle(botInfo, bot, cmd);
@@ -1281,8 +1335,8 @@ char __cdecl Bot_IsMovingFoward(const bot_info_t *botInfo, const client_t *bot, 
     else
     {
         AngleVectors(ps->viewangles, vForward, 0, 0);
-        vDot = (float)((float)(ps->velocity[0] * vForward[0]) + (float)(ps->velocity[1] * vForward[1]))
-                 + (float)(ps->velocity[2] * vForward[2]);
+        vDot = (float)((float)(ps->velocity[1] * vForward[1]) + (float)(ps->velocity[2] * vForward[2]))
+                 + (float)(ps->velocity[0] * vForward[0]);
         v4 = fabs(vDot) > 1.0;
         //if ( g_DXDeviceThread == GetCurrentThreadId() )
             //D3DPERF_EndEvent();
@@ -1294,7 +1348,7 @@ bool __cdecl Bot_IsThrowingGrenade(const bot_info_t *botInfo, const client_t *bo
 {
     if ( (botInfo->flags & 0x400) != 0 || (botInfo->flags & 0x800) != 0 )
         return 1;
-    return bot->gentity->client->ps.weaponstate >= 20 && bot->gentity->client->ps.weaponstate <= 25;
+    return bot->gentity->client->ps.weaponstate >= WEAPON_OFFHAND_INIT && bot->gentity->client->ps.weaponstate <= WEAPON_OFFHAND_END;
 }
 
 char __cdecl Bot_PointInGoal(const float *point, const path_t *path, float goalRadius)
@@ -1583,7 +1637,7 @@ char __cdecl Bot_UpdateScriptEnemy(bot_info_t *botInfo, const client_t *bot)
             if ( botInfo->threat.enemy->health > 0 )
             {
                 enemy = botInfo->threat.enemy;
-                if ( enemy && enemy->scr_vehicle )
+                if ( Bot_IsNonNitrousVehicle(enemy) )
                 {
                     Path_Clear(&botInfo->path);
                     //if ( GetCurrentThreadId() == g_DXDeviceThread )
@@ -2160,64 +2214,48 @@ void __cdecl Bot_UpdateStance(bot_info_t *botInfo, const client_t *bot, usercmd_
 
 void __cdecl Bot_UpdateSprint(bot_info_t *botInfo, const client_t *bot, usercmd_s *cmd)
 {
-    char v3; // [esp+4h] [ebp-5Ch]
-    float angles[3]; // [esp+48h] [ebp-18h] BYREF
-    const WeaponDef *weapDef; // [esp+54h] [ebp-Ch]
-    const playerState_s *ps; // [esp+58h] [ebp-8h]
-    float distSq; // [esp+5Ch] [ebp-4h] BYREF
-
-    //PIXBeginNamedEvent(-1, "Bot_UpdateSprint");
-    ps = (const playerState_s *)G_GetPlayerState(bot->gentity->s.number);
+    const playerState_s *ps = (const playerState_s *)G_GetPlayerState(bot->gentity->s.number);
     if ( cmd->button_bits.testBit(0xB) )
+        return;
+    if ( ps->weaponstate == WEAPON_RELOADING
+        || ps->weaponstate == WEAPON_RELOAD_START
+        || ps->weaponstate == WEAPON_RELOAD_END
+        || ps->weaponstate == WEAPON_RELOAD_START_INTERUPT
+        || ps->weaponstate == WEAPON_RELOADING_INTERUPT
+        || ps->weaponstate == WEAPON_RELOAD_QUICK
+        || ps->weaponstate == WEAPON_RELOAD_QUICK_EMPTY )
+        return;
+    if ( (botInfo->flags & 0x380) != 0 )
     {
-        //if ( g_DXDeviceThread != GetCurrentThreadId() )
-        //    return;
-        goto LABEL_12;
-    }
-    if ( ps->weaponstate != 10
-        && ps->weaponstate != 12
-        && ps->weaponstate != 14
-        && ps->weaponstate != 13
-        && ps->weaponstate != 11
-        && ps->weaponstate != 15
-        && ps->weaponstate != 16 )
-    {
-        weapDef = BG_GetWeaponDef(ps->weapon);
-        if ( !botInfo->sightHitNum
-            && (weapDef->bDualWield || weapDef->impactType == IMPACT_TYPE_SHOTGUN ? (v3 = 1) : (v3 = 0),
-                    v3 && !Bot_IsInRangeOfEnemy(bot, botInfo->threat.enemy, &distSq))
-            || botInfo->sightHitNum )
-        {
-            if ( (botInfo->flags & 0x10) == 0 )
-            {
-                vectoangles(botInfo->path.lookaheadDir, angles);
-                AngleNormalize180(ps->viewangles[1] - angles[1]);
-                if ( Path_Exists(&botInfo->path)
-                    && botInfo->path.fLookaheadDist >= sv_botSprintDistance->current.value
-                    && svs.time >= botInfo->lastMoveTime )
-                {
-                    cmd->button_bits.setBit(1);
-                }
-                if ( (ps->pm_flags & 0x8000) != 0 && ps->damageCount > 1 && random() < 0.30000001 )
-                    cmd->button_bits.setBit(0x2C);
-                //if ( g_DXDeviceThread == GetCurrentThreadId() )
-                    //D3DPERF_EndEvent();
-                return;
-            }
-            //if ( g_DXDeviceThread != GetCurrentThreadId() )
-            //    return;
-        }
-        //else if ( g_DXDeviceThread != GetCurrentThreadId() )
-        //{
-        //    return;
-        //}
-        //D3DPERF_EndEvent();
+        cmd->button_bits.resetBit(1);
         return;
     }
-    //if ( GetCurrentThreadId() == g_DXDeviceThread )
-LABEL_12:
-    ;
-        //D3DPERF_EndEvent();
+
+    float angles[3];
+    vectoangles(botInfo->path.lookaheadDir, angles);
+    const float yawError = (float)fabs(AngleDelta(ps->viewangles[1], angles[1]));
+    const WeaponDef *weapDef = BG_GetWeaponDef(ps->weapon);
+    bool requireSprintDistance = true;
+    if ( !botInfo->sightHitNum )
+    {
+        float distSq;
+        if ( !(weapDef->bDualWield || weapDef->impactType == IMPACT_TYPE_SHOTGUN)
+            || Bot_IsInRangeOfEnemy(bot, botInfo->threat.enemy, &distSq) )
+        {
+            if ( BG_WeaponAmmo(ps, ps->weapon) )
+                return;
+            if ( Path_Exists(&botInfo->path) && yawError < 5.0f )
+                requireSprintDistance = false;
+        }
+    }
+    if ( (botInfo->flags & 0x10) != 0 )
+        return;
+    if ( Path_Exists(&botInfo->path)
+        && (!requireSprintDistance || botInfo->path.fLookaheadDist >= sv_botSprintDistance->current.value)
+        && svs.time >= botInfo->lastMoveTime )
+        cmd->button_bits.setBit(1);
+    if ( (ps->pm_flags & 0x8000) != 0 && ps->damageCount > 1 && random() < 0.3f )
+        cmd->button_bits.setBit(0x2C);
 }
 
 bool __cdecl Bot_IsFlashbanged(const client_t *bot)
@@ -2266,11 +2304,7 @@ void __cdecl Bot_UpdateGlassSmash(const client_t *bot, usercmd_s *cmd)
 
 void __cdecl Bot_UpdateCombat(bot_info_t *botInfo, const client_t *bot, usercmd_s *cmd)
 {
-    bool v3; // [esp+0h] [ebp-84h]
-    char v4; // [esp+4h] [ebp-80h]
     bool v5; // [esp+8h] [ebp-7Ch]
-    const gentity_s *v6; // [esp+14h] [ebp-70h]
-    const gentity_s *v7; // [esp+18h] [ebp-6Ch]
     const gentity_s *enemy; // [esp+24h] [ebp-60h]
     gclient_s *ps; // [esp+7Ch] [ebp-8h]
     const WeaponDef *weapDef; // [esp+80h] [ebp-4h]
@@ -2279,15 +2313,16 @@ void __cdecl Bot_UpdateCombat(bot_info_t *botInfo, const client_t *bot, usercmd_
     ps = G_GetPlayerState(bot->gentity->s.number);
     if ( Bot_IsFlashbanged(bot) )
     {
-        if ( random() < 0.0099999998 )
+        if ( random() < 0.01f )
             cmd->button_bits.setBit(2);
+        botInfo->flags &= ~0xC00u;
         //if ( GetCurrentThreadId() != g_DXDeviceThread )
         //    return;
 LABEL_98:
         //D3DPERF_EndEvent();
         return;
     }
-    if ( ps->ps.throwBackGrenadeTimeLeft > 0 && random() < 0.89999998 )
+    if ( ps->ps.throwBackGrenadeTimeLeft > 0 && random() < 0.9f )
     {
         cmd->button_bits.resetBit(0);
         cmd->button_bits.resetBit(0xB);
@@ -2298,6 +2333,12 @@ LABEL_98:
         goto LABEL_98;
     }
     if ( Bot_UpdateGrenadeThrow(botInfo, bot, cmd) )
+    {
+        //if ( GetCurrentThreadId() != g_DXDeviceThread )
+        //    return;
+        goto LABEL_98;
+    }
+    if ( Bot_UpdateMelee(botInfo, &ps->ps, cmd) )
     {
         //if ( GetCurrentThreadId() != g_DXDeviceThread )
         //    return;
@@ -2315,22 +2356,19 @@ LABEL_98:
         //    return;
         goto LABEL_98;
     }
-    if ( Bot_UpdateMelee(botInfo, bot, cmd) )
-    {
-        //if ( GetCurrentThreadId() != g_DXDeviceThread )
-        //    return;
-        goto LABEL_98;
-    }
+#ifdef _DEBUG
+    // Retail Bot_UpdateCombat (0x874a70) does not gate firing on this dvar.
     if ( !sv_botsPressAttackBtn->current.enabled )
     {
         //if ( g_DXDeviceThread != GetCurrentThreadId() )
         //    return;
         goto LABEL_98;
     }
+#endif
     weapDef = BG_GetWeaponDef(ps->ps.weapon);
-    if ( (botInfo->flags & 0x20) != 0 || !weapDef->bDualWield && ps->ps.fWeaponPosFrac < 1.0 )
+    if ( (botInfo->flags & 0x20) != 0 || !weapDef->bDualWield && weapDef->aimDownSight && ps->ps.fWeaponPosFrac < 1.0 )
     {
-        if ( botInfo->threat.distSq <= (float)(sv_botCloseDistance->current.value * sv_botCloseDistance->current.value) )
+        if ( !(botInfo->threat.distSq > (float)(sv_botCloseDistance->current.value * sv_botCloseDistance->current.value)) )
             botInfo->threat.reactionEndTime = svs.time;
         else
             botInfo->threat.reactionEndTime = svs.time
@@ -2357,7 +2395,7 @@ LABEL_98:
         goto LABEL_98;
     }
     enemy = botInfo->threat.enemy;
-    v5 = enemy && enemy->scr_vehicle;
+    v5 = Bot_IsNonNitrousVehicle(enemy);
     if ( v5 && weapDef->lockOnSpeed )
     {
         if ( !botInfo->threat.acquireTime && ps->ps.fWeaponPosFrac >= 1.0 )
@@ -2371,50 +2409,20 @@ LABEL_98:
         botInfo->threat.acquireTime = svs.time;
         cmd->button_bits.setBit(0);
     }
-    if ( !ps->ps.weaponstate )
+    if ( ps->ps.weaponstate == WEAPON_READY
+        || (ps->ps.weaponstate >= WEAPON_SPRINT_RAISE && ps->ps.weaponstate <= WEAPON_SPRINT_DROP) )
     {
-        if ( sv_botsForceFragOnly->current.enabled )
+        if ( cmd->button_bits.testBit(0xB) && ps->ps.fWeaponPosFrac >= 1.0 )
         {
-            if ( random() < 0.0099999998 )
-                cmd->button_bits.setBit(0xE);
+            cmd->button_bits.setBit(0);
         }
-        else if ( sv_botsForceSpecialOnly->current.enabled )
+        else if ( !cmd->button_bits.testBit(0xB) )
         {
-            if ( random() < 0.0099999998 )
-                cmd->button_bits.setBit(0xF);
-        }
-        else
-        {
-            if ( random() < 0.0049999999 || sv_botsForceFragOnly->current.enabled )
-                goto LABEL_87;
-            if ( random() < 0.0049999999
-                || sv_botsForceSpecialOnly->current.enabled
-                || ((v7 = botInfo->threat.enemy) == 0 || !v7->pTurretInfo ? (v4 = 0) : (v4 = 1),
-                        v4 && botInfo->threat.distSq < 4194304.0 && random() < 0.05f) )
-            {
-                cmd->button_bits.setBit(0xF);
-                goto LABEL_95;
-            }
-            v6 = botInfo->threat.enemy;
-            v3 = v6 && v6->pTurretInfo;
-            if ( v3 && botInfo->threat.distSq < 4194304.0 && random() < 0.05f )
-            {
-LABEL_87:
-                cmd->button_bits.setBit(0xE);
-            }
-            else if ( cmd->button_bits.testBit(0xB) && ps->ps.fWeaponPosFrac >= 1.0 )
-            {
-                cmd->button_bits.setBit(0);
-            }
-            else if ( !cmd->button_bits.testBit(0xB) )
-            {
-                cmd->button_bits.setBit(0);
-                if ( weapDef->bDualWield && random() < 0.89999998 )
-                    cmd->button_bits.setBit(0x18);
-            }
+            cmd->button_bits.setBit(0);
+            if ( weapDef->bDualWield && random() < 0.9f )
+                cmd->button_bits.setBit(0x18);
         }
     }
-LABEL_95:
     if ( cmd->button_bits.testBit(0) )
         botInfo->weaponDelayEndTime = svs.time
                                                                 + irand(sv_botMinFireTime->current.integer, sv_botMaxFireTime->current.integer);
@@ -2422,37 +2430,41 @@ LABEL_95:
         goto LABEL_98;
 }
 
-char __cdecl Bot_UpdateMelee(bot_info_t *botInfo, const client_t *bot, usercmd_s *cmd)
+char __cdecl Bot_UpdateMelee(bot_info_t *botInfo, const playerState_s *ps, usercmd_s *cmd)
 {
-    //PIXBeginNamedEvent(-1, "Bot_UpdateMelee");
-    if ( sv_botsPressMeleeBtn->current.enabled )
+#ifdef _DEBUG
+    if (!sv_botsPressMeleeBtn->current.enabled)
     {
-        if ( botInfo->sightHitNum )
-        {
-            //if ( g_DXDeviceThread == GetCurrentThreadId() )
-                //D3DPERF_EndEvent();
-            return 0;
-        }
-        else if ( (float)(40.0 * 40.0) <= botInfo->threat.distSq || random() >= 0.75 )
-        {
-            //if ( g_DXDeviceThread == GetCurrentThreadId() )
-                //D3DPERF_EndEvent();
-            return 0;
-        }
-        else
-        {
-            cmd->button_bits.setBit(2);
-            //if ( g_DXDeviceThread == GetCurrentThreadId() )
-                //D3DPERF_EndEvent();
-            return 1;
-        }
-    }
-    else
-    {
-        //if ( g_DXDeviceThread == GetCurrentThreadId() )
-            //D3DPERF_EndEvent();
+        cmd->button_bits.resetBit(2);
         return 0;
     }
+#endif
+    // Retail 0x874650: turret targets bypass the sight test, but weapon
+    // transitions and the strict melee-distance boundary still apply.
+    if ((!botInfo->threat.enemy || !botInfo->threat.enemy->pTurretInfo) && botInfo->sightHitNum)
+        goto noMelee;
+
+    switch (ps->weaponstate)
+    {
+    case 1: case 2: case 3: case 4: case 5:
+    case 6: case 7: case 8:
+    case 0x12: case 0x13: case 0x14: case 0x20:
+        goto noMelee;
+    default:
+        break;
+    }
+
+    if (!(sv_botMeleeDist->current.value * sv_botMeleeDist->current.value > botInfo->threat.distSq))
+        goto noMelee;
+    if (BG_GetAmmoInClip(ps, ps->weapon) && random() >= 0.75)
+        goto noMelee;
+
+    cmd->button_bits.setBit(2);
+    return 1;
+
+noMelee:
+    cmd->button_bits.resetBit(2);
+    return 0;
 }
 
 char __cdecl Bot_UpdateGrenadeThrow(bot_info_t *botInfo, const client_t *bot, usercmd_s *cmd)
@@ -2470,7 +2482,9 @@ char __cdecl Bot_UpdateGrenadeThrow(bot_info_t *botInfo, const client_t *bot, us
     int offHandIndex; // [esp+98h] [ebp-4h]
 
     //PIXBeginNamedEvent(-1, "Bot_UpdateGrenadeThrow");
+#ifdef _DEBUG
     if (sv_botsPressAttackBtn->current.enabled)
+#endif
     {
         ps = (const playerState_s *)G_GetPlayerState(bot->gentity->s.number);
         weapDef = BG_GetWeaponDef(ps->offHandIndex);
@@ -2486,10 +2500,11 @@ char __cdecl Bot_UpdateGrenadeThrow(bot_info_t *botInfo, const client_t *bot, us
             cmd->button_bits.setBit(15 - ((botInfo->flags & 0x400) != 0));
             if (pitchDiff < 5.0
                 && pitchDiff > -5.0
-                && ps->weaponstate >= 22
+                && ps->weaponstate >= WEAPON_OFFHAND_HOLD
                 && (ps->damageCount >= 1 || !weapDef->bCookOffHold || ps->grenadeTimeLeft <= irand(1700, 2500)))
             {
-                cmd->button_bits.resetBit(15 - ((botInfo->flags & 0x400) != 0));
+                cmd->button_bits.resetBit(14);
+                cmd->button_bits.resetBit(15);
                 botInfo->flags &= ~0x400u;
                 botInfo->flags &= ~0x800u;
             }
@@ -2581,12 +2596,12 @@ char __cdecl Bot_UpdateGrenadeThrow(bot_info_t *botInfo, const client_t *bot, us
             return 0;
         }
     }
+#ifdef _DEBUG
     else
     {
-        //if (GetCurrentThreadId() == g_DXDeviceThread)
-        //    D3DPERF_EndEvent();
         return 0;
     }
+#endif
 }
 
 char __cdecl Bot_GrenadeSightTrace(const client_t *bot, float projectileSpeed, float throwPitch)
@@ -2675,10 +2690,6 @@ char __cdecl Bot_GrenadeInRange(
                                 + (float)(vTossVel_8 * vTossVel_8);
     launchSpeedSq = (float)weapDef->iProjectileSpeed * (float)weapDef->iProjectileSpeed;
     g = bg_gravity->current.value;
-    numerator = launchSpeedSq
-                        - sqrtf(
-                                (float)(launchSpeedSq * launchSpeedSq)
-                            - (float)((float)((float)((float)(range * range) * g) + (float)((float)(2.0 * height) * launchSpeedSq)) * g));
     denominator = g * range;
     if ( (float)(g * range) == 0.0 )
     {
@@ -2689,7 +2700,11 @@ char __cdecl Bot_GrenadeInRange(
     }
     else
     {
-        v6 = (float)(numerator / denominator);
+        numerator = launchSpeedSq
+            - sqrtf((float)(launchSpeedSq * launchSpeedSq)
+                - (float)((float)((float)(denominator * range)
+                    + (float)((float)(launchSpeedSq * height) * 2.0f)) * g));
+        v6 = (float)(numerator * (float)(1.0f / denominator));
         //__libm_sse2_atan(v7);
         //*(float *)&v6 = v6;
         *outPitch = atan(v6);//*(float *)&v6;
@@ -2702,7 +2717,7 @@ char __cdecl Bot_GrenadeInRange(
         }
         else
         {
-            *outPitch = (float)(*outPitch * 57.295776) * -1.0;
+            *outPitch = (float)(*outPitch * 57.295776f) * -1.0f;
             //if ( g_DXDeviceThread == GetCurrentThreadId() )
                 //D3DPERF_EndEvent();
             return 1;
@@ -2780,7 +2795,7 @@ char __cdecl Bot_ShouldThrowGrenade(bot_info_t *botInfo, const client_t *bot)
             if ( botInfo->threat.enemy->health > 0 )
             {
                 enemy = botInfo->threat.enemy;
-                if ( enemy && enemy->scr_vehicle )
+                if ( Bot_IsNonNitrousVehicle(enemy) )
                 {
                     //if ( g_DXDeviceThread == GetCurrentThreadId() )
                         //D3DPERF_EndEvent();
@@ -2952,12 +2967,12 @@ void __cdecl Bot_Clear(bot_info_t *botInfo)
 
 void __cdecl SV_BotRegisterDvars()
 {
-    sv_botsAllowMovement = _Dvar_RegisterBool("sv_botsAllowMovement", 0, 0, "Allow testclients to pathfind and move");
+    sv_botsAllowMovement = _Dvar_RegisterBool("sv_botsAllowMovement", 1, 0, "Allow testclients to pathfind and move");
     sv_botsForceStand = _Dvar_RegisterBool("sv_botsForceStand", 0, 0, "Make testclients always stand");
     sv_botsForceCrouch = _Dvar_RegisterBool("sv_botsForceCrouch", 0, 0, "Make testclients always crouch");
     sv_botsForceProne = _Dvar_RegisterBool("sv_botsForceProne", 0, 0, "Make testclients always prone");
-    sv_botsPressAttackBtn = _Dvar_RegisterBool("sv_botsPressAttackBtn", 0, 0, "Allow testclients to press attack button");
-    sv_botsPressMeleeBtn = _Dvar_RegisterBool("sv_botsPressMeleeBtn", 0, 0, "Allow testclients to press melee button");
+    sv_botsPressAttackBtn = _Dvar_RegisterBool("sv_botsPressAttackBtn", 1, 0, "Allow testclients to press attack button");
+    sv_botsPressMeleeBtn = _Dvar_RegisterBool("sv_botsPressMeleeBtn", 1, 0, "Allow testclients to press melee button");
     sv_botsForceFragOnly = _Dvar_RegisterBool("sv_botsForceFragOnly", 0, 0, "Force testclients to Frag grenades only");
     sv_botsForceSpecialOnly = _Dvar_RegisterBool(
                                                             "sv_botsForceSpecialOnly",
@@ -3012,6 +3027,7 @@ void __cdecl SV_BotRegisterDvars()
                                                      0,
                                                      "Testclients will use names from the players' friends list");
     sv_botAllowGrenades = _Dvar_RegisterBool("sv_botAllowGrenades", 1, 0, "Allow the bots to throw grenades");
+    sv_botMeleeDist = _Dvar_RegisterFloat("sv_botMeleeDist", 80.0f, 0.0f, 256.0f, 0, "Bot melee distance");
     sv_botMinGrenadeTime = _Dvar_RegisterInt(
                                                      "sv_botMinGrenadeTime",
                                                      500,
@@ -3635,7 +3651,7 @@ void    Bot_DrawThreat(const client_t *bot)
             default:
                 break;
             }
-            ends[3][2] = (float)(sv_botFov->current.value * 0.5) * 0.017453292;
+            ends[3][2] = DEG2RAD((float)(sv_botFov->current.value * 0.5));
             //v2 = __libm_sse2_cos(ends[3][2]);
             v2 = cos(ends[3][2]);
             ends[3][1] = v2;

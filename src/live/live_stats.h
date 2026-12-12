@@ -144,13 +144,13 @@ unsigned int __cdecl LiveStats_GetDIntStatFromBase(
                 int controllerIndex,
                 ddlState_t *searchState,
                 persistentStats *buffer);
-unsigned int __cdecl LiveStats_GetDInt64Stat(int controllerIndex, ddlState_t *searchState);
+unsigned __int64 __cdecl LiveStats_GetDInt64Stat(int controllerIndex, ddlState_t *searchState);
 char *__cdecl LiveStats_GetDStringStat(int controllerIndex, ddlState_t *searchState);
 char __cdecl LiveStats_GetIntPlayerStatInternal(int *outInt, int pathDepth, const char **statName, char *buffer);
 char __cdecl LiveStats_GetIntPlayerStatFromBase(int *outInt, const char *statName, char *base);
 char __cdecl LiveStats_GetIntPlayerStatFromForcedBase(int *outInt, const char *statName, char *base);
 unsigned int __cdecl LiveStats_GetDIntStatFromForcedBase(int controllerIndex, ddlState_t *searchState, char *buffer);
-unsigned int __cdecl LiveStats_GetDInt64StatFromForcedBase(int controllerIndex, ddlState_t *searchState, char *buffer);
+unsigned __int64 __cdecl LiveStats_GetDInt64StatFromForcedBase(int controllerIndex, ddlState_t *searchState, char *buffer);
 char *__cdecl LiveStats_GetDStringStatFromForcedBase(int controllerIndex, ddlState_t *searchState, char *buffer);
 char __cdecl LiveStats_GetIntPlayerStat(int controllerIndex, int *outInt, const char *statName);
 char __cdecl LiveStats_GetIntPlayerStatByGameMode(
@@ -277,11 +277,12 @@ char __cdecl LiveStats_UpdateAttachmentStatsMilestones(
                 ddlState_t *searchStateStats,
                 eAttachment attachmentIndex);
 char __cdecl LiveStats_UpdatePersonalBest(
-                int __formal,
+                int controllerIndex,
                 char *liveStatsBuffer,
                 char *oldStatsBuffer,
                 ddlState_t *searchStateStats,
-                ddlState_t *searchStateBests);
+                ddlState_t *searchStateBests,
+                const char *prefix);
 char __cdecl LiveStats_UpdateStatsMilestones(
                 int controllerIndex,
                 char *liveStatsBuffer,

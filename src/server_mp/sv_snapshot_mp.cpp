@@ -1724,7 +1724,7 @@ int __cdecl SV_GetArchivedClientInfo(
         *otherFlags = v14->ps.otherFlags;
         if (ps)
         {
-            Com_Memcpy(ps, &v14->ps, 9892);
+            Com_Memcpy(ps, &v14->ps, sizeof(playerState_s));
             if (ps->commandTime)
                 ps->commandTime += v13;
             if (ps->pm_time)
@@ -2005,7 +2005,7 @@ void __cdecl SV_AddModifiedStats(unsigned int clientNum)
         startOffset = 0;
         endOffset = 0;
         memset(msgBuff, 0, 0x41u);
-        if ( svs.clients[clientNum].statsSentIndex >= 5021
+        if ( svs.clients[clientNum].statsSentIndex >= MODIFIED_STATS_BYTE_SIZE
             && !Assert_MyHandler(
                         "C:\\projects_pc\\cod\\codsrc\\src\\server_mp\\sv_snapshot_mp.cpp",
                         2850,
@@ -2015,9 +2015,9 @@ void __cdecl SV_AddModifiedStats(unsigned int clientNum)
         {
             __debugbreak();
         }
-        if ( svs.clients[clientNum].statsSentIndex >= 5021 )
+        if ( svs.clients[clientNum].statsSentIndex >= MODIFIED_STATS_BYTE_SIZE )
             svs.clients[clientNum].statsSentIndex = 0;
-        for ( i = svs.clients[clientNum].statsSentIndex; i < 5021; ++i )
+        for ( i = svs.clients[clientNum].statsSentIndex; i < MODIFIED_STATS_BYTE_SIZE; ++i )
         {
             dirtyByte = &svs.clients[clientNum].modifiedStatBytes[i];
             if ( *dirtyByte )
@@ -2151,7 +2151,7 @@ void __cdecl SV_BuildClientSnapshot(client_t *client)
                 v23 = v5;
                 dst = (unsigned __int8 *)v7;
                 v1 = (unsigned __int8 *)SV_GameClientNum(clientNum);
-                memcpy(dst, v1, 0x26A4u);
+                memcpy(dst, v1, sizeof(playerState_s));
                 clientNum = dst[304];
                 position[0] = *((float *)dst + 9);
                 position[1] = *((float *)dst + 10);

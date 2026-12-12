@@ -26,6 +26,7 @@
 #include <client/cl_keys.h>
 #include <qcommon/com_clients.h>
 #include <stringed/stringed_hooks.h>
+#include <qcommon/common.h>
 
 const char *cg_drawTalkNames[5] =
 { "NONE", "ALL", "FRIENDLY", "ENEMY", NULL };
@@ -866,7 +867,7 @@ void __cdecl CG_DrawPlayerAmmoBackdrop(
                                          localClientNum,
                                          hud_fade_ammodisplay,
                                          cgameGlob->ammoFadeTime,
-                                         (int)((float)(hud_fade_ammodisplay->current.value * 1000.0) + 9.313225746154785e-10));
+                                         SnapFloatToInt((float)(hud_fade_ammodisplay->current.value * 1000.0)));
         if ( drawColor[3] != 0.0 )
         {
             if ( CG_CheckPlayerForLowAmmo(cgameGlob) )
@@ -1215,7 +1216,7 @@ void __cdecl CG_DrawPlayerSprintBack(int localClientNum, const rectDef_s *rect, 
                                 localClientNum,
                                 hud_fade_sprint,
                                 cgameGlob->sprintFadeTime,
-                                (int)((float)(hud_fade_sprint->current.value * 1000.0) + 9.313225746154785e-10));
+                                SnapFloatToInt((float)(hud_fade_sprint->current.value * 1000.0)));
     if ( fadeAlpha != 0.0 )
     {
         drawColor[0] = *color;
@@ -1259,7 +1260,7 @@ void __cdecl CG_DrawPlayerSprintMeter(int localClientNum, const rectDef_s *rect,
                                 localClientNum,
                                 hud_fade_sprint,
                                 cgameGlob->sprintFadeTime,
-                                (int)((float)(hud_fade_sprint->current.value * 1000.0) + 9.313225746154785e-10));
+                                SnapFloatToInt((float)(hud_fade_sprint->current.value * 1000.0)));
     if ( fadeAlpha != 0.0 )
     {
         sprintLeft = PM_GetSprintLeft(ps, cgameGlob->time);
@@ -1351,7 +1352,7 @@ void __cdecl CG_DrawPlayerBarHealth(int localClientNum, const rectDef_s *rect, M
                                  localClientNum,
                                  hud_fade_healthbar,
                                  cgameGlob->healthFadeTime,
-                                 (int)((float)(hud_fade_healthbar->current.value * 1000.0) + 9.313225746154785e-10));
+                                 SnapFloatToInt((float)(hud_fade_healthbar->current.value * 1000.0)));
         if ( color[3] != 0.0 )
         {
             ps = &cgameGlob->nextSnap->ps;
@@ -1469,7 +1470,7 @@ void __cdecl CG_DrawPlayerBarHealthBack(int localClientNum, const rectDef_s *rec
                                     localClientNum,
                                     hud_fade_healthbar,
                                     cgameGlob->healthFadeTime,
-                                    (int)((float)(hud_fade_healthbar->current.value * 1000.0) + 9.313225746154785e-10));
+                                    SnapFloatToInt((float)(hud_fade_healthbar->current.value * 1000.0)));
         if ( fadeAlpha != 0.0 )
         {
             color[3] = fadeAlpha;
@@ -1497,9 +1498,9 @@ void __cdecl CG_DrawPlayerBarHealthBack(int localClientNum, const rectDef_s *rec
                 if ( hud_health_startpulse_critical->current.value <= health )
                     flashTime = hud_health_startpulse_injured->current.value <= health
                                         ? 0
-                                        : (int)((float)(hud_health_pulserate_injured->current.value * 1000.0) + 9.313225746154785e-10);
+                                        : SnapFloatToInt((float)(hud_health_pulserate_injured->current.value * 1000.0));
                 else
-                    flashTime = (int)((float)(hud_health_pulserate_critical->current.value * 1000.0) + 9.313225746154785e-10);
+                    flashTime = SnapFloatToInt((float)(hud_health_pulserate_critical->current.value * 1000.0));
                 if ( flashTime )
                 {
                     if ( cgameGlob->lastHealthPulseTime > cgameGlob->time
@@ -2791,8 +2792,7 @@ void __cdecl CG_DrawDemoControls(int localClientNum, const rectDef_s *rect, Mate
                                                 (float (*)[4])bookmarkColor);
             if ( bookmarkIndex >= 0 )
             {
-                bookmarkX = (float)(int)((float)((float)((float)(bookmarkTime - startTime) / (float)duration) * timelineWidth)
-                                                             + 9.313225746154785e-10)
+                bookmarkX = (float)SnapFloatToInt((float)((float)((float)(bookmarkTime - startTime) / (float)duration) * timelineWidth))
                                     + timelineX;
                 v22 = 1.0
                         - (float)((float)(int)abs(currentTime - bookmarkTime)
@@ -2830,9 +2830,8 @@ void __cdecl CG_DrawDemoControls(int localClientNum, const rectDef_s *rect, Mate
             {
                 if ( keyframeTime < startTime )
                     keyframeTime = startTime;
-                keyframeX = (float)(int)((float)((float)((float)((keyframeTime - startTime) / 1000) / (float)(duration / 1000))
-                                                                             * timelineWidth)
-                                                             - 0.4999999990686774)
+                keyframeX = (float)(int)floorf((float)((float)((float)((keyframeTime - startTime) / 1000) / (float)(duration / 1000))
+                                                                             * timelineWidth))
                                     + timelineX;
                 Demo_DrawVerticalLine(
                     &scrPlaceView[localClientNum],
@@ -2901,7 +2900,7 @@ void __cdecl CG_DrawDemoControls(int localClientNum, const rectDef_s *rect, Mate
         }
         Demo_DrawVerticalLine(
             &scrPlaceView[localClientNum],
-            (float)(int)((float)(timelineWidth * percentCompleted) + 9.313225746154785e-10) + timelineX,
+            (float)SnapFloatToInt((float)(timelineWidth * percentCompleted)) + timelineX,
             timelineY - (float)(timelineHeight * 0.30000001),
             1.0,
             timelineHeight * 1.3,
@@ -2915,7 +2914,7 @@ void __cdecl CG_DrawDemoControls(int localClientNum, const rectDef_s *rect, Mate
             cgMedia.demoTimelineBookmark);
         CG_DrawRotatedPic(
             &scrPlaceView[localClientNum],
-            (float)((float)(int)((float)(timelineWidth * percentCompleted) + 9.313225746154785e-10) + timelineX)
+            (float)((float)SnapFloatToInt((float)(timelineWidth * percentCompleted)) + timelineX)
         - (float)(timelineCursorWidth / 2.3),
             timelineY - innerGreyBoxYSpacing,
             timelineCursorWidth,
@@ -2931,7 +2930,7 @@ void __cdecl CG_DrawDemoControls(int localClientNum, const rectDef_s *rect, Mate
             timeText,
             0x7FFFFFFF,
             font,
-            (float)((float)(int)((float)(timelineWidth * percentCompleted) + 9.313225746154785e-10) + timelineX)
+            (float)((float)SnapFloatToInt((float)(timelineWidth * percentCompleted)) + timelineX)
         - (float)(timelineTextWidth / 2.0),
             timelineY - (float)(0.89999998 * innerGreyBoxYSpacing),
             rect->horzAlign,
@@ -3675,21 +3674,21 @@ void    CG_DrawPlayerImageSwing(
         {
             //v21 = cgameGlob->popupRotationAngle * 0.017453292;
             //__libm_sse2_cos(v6);
-            v20 = cos(cgameGlob->popupRotationAngle * 0.017453292);// v21;
+            v20 = cos(DEG2RAD(cgameGlob->popupRotationAngle));// v21;
 
             //v19 = (-(cgameGlob->popupRotationAngle)) * 0.017453292;
             //__libm_sse2_sin(v7);
-            v18 = sin((-(cgameGlob->popupRotationAngle)) * 0.017453292);
+            v18 = sin(DEG2RAD((-(cgameGlob->popupRotationAngle))));
 
             rotatedX = (float)((float)((float)(rect->w / 2.0) + rect->x) + (float)(1.0 - v20)) + (float)(v18 * swingPoint);
 
             //v17 = cgameGlob->popupRotationAngle * 0.017453292;
             //__libm_sse2_sin(v8);
-            v16 = sin(cgameGlob->popupRotationAngle * 0.017453292);// v17;
+            v16 = sin(DEG2RAD(cgameGlob->popupRotationAngle));// v17;
 
             //v15 = (-(cgameGlob->popupRotationAngle)) * 0.017453292;
             //__libm_sse2_cos(v9);
-            v14 = cos((-(cgameGlob->popupRotationAngle)) * 0.017453292);// v15;
+            v14 = cos(DEG2RAD((-(cgameGlob->popupRotationAngle))));// v15;
             rotatedY = (float)(rect->y - v16) + (float)((float)(v14 * swingPoint) - swingPoint);
             rotation = cgameGlob->popupRotationAngle;
         }
@@ -4285,7 +4284,7 @@ void __cdecl CG_DrawPlayerAmmoValue(
                                  localClientNum,
                                  hud_fade_ammodisplay,
                                  cgameGlob->ammoFadeTime,
-                                 (int)((float)(hud_fade_ammodisplay->current.value * 1000.0) + 9.313225746154785e-10));
+                                 SnapFloatToInt((float)(hud_fade_ammodisplay->current.value * 1000.0)));
         if ( color[3] != 0.0 )
         {
             if ( !cgameGlob->nextSnap
@@ -4579,9 +4578,7 @@ void    CG_DrawPlayerStance(
     long double v8; // [esp+1Ch] [ebp-5Ch]
     float v9; // [esp+2Ch] [ebp-4Ch]
     const char *v10; // [esp+30h] [ebp-48h]
-    float deltaTime; // [esp+34h] [ebp-44h] BYREF
-    float halfWidth; // [esp+38h] [ebp-40h]
-    const char *proneStr; // [esp+3Ch] [ebp-3Ch]
+    float stanceColor[4];
     float drawColor[4]; // [esp+40h] [ebp-38h] BYREF
     float y; // [esp+50h] [ebp-28h]
     const cgs_t *x; // [esp+54h] [ebp-24h]
@@ -4599,7 +4596,7 @@ void    CG_DrawPlayerStance(
     v19 = hud_fade_stance->current.value * 1000.0;
     //fadeAlpha = DOUBLE_9_313225746154785eN10;
     fadeAlpha = 9.313225746154785e-10;
-    cgs = (const cgs_t *)(int)(v19 + 9.313225746154785e-10);
+    cgs = (const cgs_t *)SnapFloatToInt(v19);
     x = cgs;
     y = CG_FadeHudMenu(localClientNum, hud_fade_stance, cgameGlob->stanceFadeTime, (int)cgs);
     if ( y != 0.0 )
@@ -4620,9 +4617,9 @@ void    CG_DrawPlayerStance(
                                  + rect->x;
         drawColor[1] = rect->y;
         //BLOPS_NULLSUB((jpeg_decompress_struct *)&drawColor[2]);
-        deltaTime = *color;
-        halfWidth = color[1];
-        proneStr = (const char *)*((unsigned int *)color + 2);
+        stanceColor[0] = color[0];
+        stanceColor[1] = color[1];
+        stanceColor[2] = color[2];
         if ( (cgameGlob->predictedPlayerState.pm_flags & 0x1000) != 0 && cgameGlob->proneBlockedEndTime < cgameGlob->time )
             cgameGlob->proneBlockedEndTime = cgameGlob->time + 1500;
         if ( cgameGlob->proneBlockedEndTime > cgameGlob->time )
@@ -4632,10 +4629,10 @@ void    CG_DrawPlayerStance(
             else
                 v10 = UI_SafeTranslateString("CGAME_PRONE_BLOCKED");
             v9 = (float)UI_TextWidth(v10, 0, font, scale) * 0.5;
-            v7 = (float)((float)((float)((float)(cgameGlob->proneBlockedEndTime - cgameGlob->time) / 1500.0) * 540.0) * 0.017453292);
+            v7 = (float)(DEG2RAD((float)((float)((float)(cgameGlob->proneBlockedEndTime - cgameGlob->time) / 1500.0) * 540.0)));
             //__libm_sse2_sin(v8);
             //*(float *)&v7 = v7;
-            drawColor[0] = fabs(sin(v7));
+            stanceColor[3] = fabs(sin(v7));
             UI_DrawText(
                 &scrPlaceView[localClientNum],
                 (char*)v10,
@@ -4646,13 +4643,13 @@ void    CG_DrawPlayerStance(
                 7,
                 3,
                 scale,
-                &deltaTime,
+                stanceColor,
                 textStyle);
         }
         if ( cg_hudStanceHintPrints->current.enabled && cgameGlob->lastStanceChangeTime + 3000 > cgameGlob->time )
             CG_DrawStanceHintPrints(localClientNum, rect, drawColor[2], color, y, font, scale, textStyle);
-        drawColor[0] = color[3] * y;
-        CG_DrawStanceIcon(localClientNum, rect, &deltaTime, drawColor[2], drawColor[1], y);
+        stanceColor[3] = color[3] * y;
+        CG_DrawStanceIcon(localClientNum, rect, stanceColor, drawColor[2], drawColor[1], y);
     }
 }
 
@@ -5332,7 +5329,7 @@ void __cdecl CG_DrawHoldBreathHint(
                     v7 = UI_SafeTranslateString("PLATFORM_HOLD_BREATH");
                     string = UI_ReplaceConversionString((char*)v7, binding);
                     x = rect->x
-                        - (float)(int)((float)((float)UI_TextWidth(string, 0, font, fontscale) * 0.5) + 9.313225746154785e-10);
+                        - (float)SnapFloatToInt((float)((float)UI_TextWidth(string, 0, font, fontscale) * 0.5));
                     UI_DrawText(
                         &scrPlaceView[localClientNum],
                         (char *)string,
@@ -5388,7 +5385,7 @@ void __cdecl CG_DrawHoldBreathZoomHint(
                         v6 = UI_SafeTranslateString("PLATFORM_HOLD_BREATH_ZOOM");
                         string = UI_ReplaceConversionString(v6, binding);
                         x = rect->x
-                            - (float)(int)((float)((float)UI_TextWidth(string, 0, font, fontscale) * 0.5) + 9.313225746154785e-10);
+                            - (float)SnapFloatToInt((float)((float)UI_TextWidth(string, 0, font, fontscale) * 0.5));
                         UI_DrawText(
                             &scrPlaceView[localClientNum],
                             string,
@@ -5438,7 +5435,7 @@ void __cdecl CG_DrawRCBombHints(
                                      localClientNum,
                                      hud_fade_vehiclecontrols,
                                      cgameGlob->vehicleControlsFadeTime,
-                                     (int)((float)(hud_fade_vehiclecontrols->current.value * 1000.0) + 9.313225746154785e-10))
+                                     SnapFloatToInt((float)(hud_fade_vehiclecontrols->current.value * 1000.0)))
                              * 1.0;
             vehicle = CG_GetEntity(localClientNum, ps->viewlocked_entNum);
             info = CG_GetVehicleInfo(vehicle->nextState.vehicleState.vehicleInfoIndex);
@@ -5637,7 +5634,7 @@ void __cdecl CG_DrawGuidedMissileInfo(
                     cgameGlob->refdef.vieworg[1],
                     cgameGlob->refdef.vieworg[2]);
             }
-            x = rect->x - (float)(int)((float)((float)UI_TextWidth(string, 0, font, fontscale) * 0.5) + 9.313225746154785e-10);
+            x = rect->x - (float)SnapFloatToInt((float)((float)UI_TextWidth(string, 0, font, fontscale) * 0.5));
             UI_DrawText(
                 &scrPlaceView[localClientNum],
                 string,
@@ -5966,7 +5963,7 @@ LABEL_29:
                 __debugbreak();
             }
             color[3] = (float)((cgameGlob->time - cgameGlob->invalidCmdHintTime) % blinkInterval) / (float)blinkInterval;
-            x = rect->x - (float)(int)((float)((float)UI_TextWidth(string, 0, font, fontscale) * 0.5) + 9.313225746154785e-10);
+            x = rect->x - (float)SnapFloatToInt((float)((float)UI_TextWidth(string, 0, font, fontscale) * 0.5));
             UI_DrawText(
                 &scrPlaceView[localClientNum],
                 (char*)string,

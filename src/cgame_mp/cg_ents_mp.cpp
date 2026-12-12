@@ -194,8 +194,7 @@ void __cdecl CG_mg42_PreControllers(DObj *obj, centity_s *cent)
     cent->pose.turret.playerUsing = v2;
     if ( (cent->nextState.lerp.eFlags & 0x40) != 0 )
     {
-        fc = cos((float)((float)((float)((float)(360.0 * (float)((float)cgameGlob->time * 0.001)) / firingRate) - 180.0)
-                                     * 0.017453292));
+        fc = cos((float)DEG2RAD((float)((float)((float)(360.0 * (float)((float)cgameGlob->time * 0.001)) / firingRate) - 180.0)));
         cent->pose.turret.firingOffset = (float)((float)(fc + 1.0) * firingOffset) / 2.0;
     }
     else
@@ -686,9 +685,9 @@ static void __cdecl Phys_AnglesToMat44(const float *angles, const float *origin,
     float axis[3][3];
 
     AnglesToAxis(angles, axis);
-    Phys_Vec3ToNitrousVec(axis[0], &outMat->x);
-    Phys_Vec3ToNitrousVec(axis[1], &outMat->y);
-    Phys_Vec3ToNitrousVec(axis[2], &outMat->z);
+    Phys_Vec3ToNitrousVec(axis[0], outMat->x);
+    Phys_Vec3ToNitrousVec(axis[1], outMat->y);
+    Phys_Vec3ToNitrousVec(axis[2], outMat->z);
     outMat->w.x = origin[0];
     outMat->w.y = origin[1];
     outMat->w.z = origin[2];
@@ -792,10 +791,10 @@ void CG_AdjustPositionForMover(
     Phys_AnglesToMat44(moverAngFrom, moverPosFrom, &matFrom);
     Phys_AnglesToMat44(moverAngTo, moverPosTo, &matTo);
 
-    Phys_Vec3ToNitrousVec(in, &input);
-    phys_full_inv_multiply(&local, &matFrom, &input);
-    phys_full_multiply(&world, &matTo, &local);
-    Phys_NitrousVecToVec3(&world, out);
+    Phys_Vec3ToNitrousVec(in, input);
+    local = phys_full_inv_multiply(matFrom, input);
+    world = phys_full_multiply(matTo, local);
+    Phys_NitrousVecToVec3(world, out);
 
     if ( outDeltaAngles )
     {
@@ -1471,7 +1470,11 @@ void __cdecl CG_UpdateClientDobjPartBits(centity_s *cent, unsigned int entnum, i
             else
             {
                 cgs = CG_GetLocalClientStaticGlobals(localClientNum);
-                ci = (clientInfo_t *)((char *)&cgs[-3] + 1480 * p_nextState->number - 3208);
+                // Retail 0x7ceaf9 uses the clientInfo_t stride (0x5d0),
+                // with corpse entity numbers starting at MAX_CLIENTS (32).
+                static_assert(sizeof(clientInfo_t) == 0x5D0);
+                static_assert(offsetof(cgs_t, corpseinfo) == 0x17E0);
+                ci = &cgs->corpseinfo[p_nextState->number - 32];
             }
             DObjGetHidePartBits(obj, oldPartBits);
             if ( ci->hideWeapon && p_nextState->clientNum == entnum )

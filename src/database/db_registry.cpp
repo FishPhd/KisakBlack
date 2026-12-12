@@ -1,3 +1,9 @@
+#include <setjmp.h>
+// The baseline build can inject a function-like _setjmp macro. TreyBO's
+// intrin.h needs the original declaration. Cast the TLS buffer at the call.
+#ifdef _setjmp
+#undef _setjmp
+#endif
 #include "db_registry.h"
 #include <universal/profile.h>
 #include <clientscript/cscr_parsetree.h>
@@ -3551,7 +3557,7 @@ void __cdecl    DB_Thread(unsigned int threadContext)
     }
     Value = (int*)Sys_GetValue(2);
     //if ( _setjmp3(Value, 0) )
-    if ( _setjmp(Value) )
+    if ( _setjmp(*(jmp_buf *)Value) )
         Com_ErrorAbort();
     while ( 1 )
     {

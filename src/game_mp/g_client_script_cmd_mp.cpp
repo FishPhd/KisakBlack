@@ -43,6 +43,7 @@
 #include <cgame/cg_scr_main.h>
 #include <sound/snd_bank.h>
 #include <live/live_sessions_win.h>
+#include <qcommon/common.h>
 
 static void __cdecl METHOD_NULLSUB(scr_entref_t entref)
 {
@@ -1364,11 +1365,11 @@ void PlayerCmd_IsFiring(scr_entref_t entref)
 
     if (weapState == WEAPON_FIRING
         || weapState == WEAPON_RECHAMBERING
-        || weapState == WEAPON_RELOADING_RIGHT
-        || weapState == WEAPON_CONT_FIRE_OUT
+        || weapState == WEAPON_RECHAMBERING_FINISH
+        || weapState == WEAPON_CONT_FIRE_LOOP
+        || weapState == WEAPON_MELEE_INIT
         || weapState == WEAPON_MELEE_FIRE
-        || weapState == WEAPON_MELEE_END
-        || weapState == WEAPON_OFFHAND_INIT)
+        || weapState == WEAPON_MELEE_END)
     {
         return Scr_AddInt(1, SCRIPTINSTANCE_SERVER);
     }
@@ -1380,7 +1381,19 @@ void PlayerCmd_IsFiring(scr_entref_t entref)
 
 void PlayerCmd_IsInMoveMode(scr_entref_t entref)
 {
-    iassert(0); // KISAKTODO
+    if (entref.classnum)
+    {
+        Scr_ObjectError("not an entity", SCRIPTINSTANCE_SERVER);
+    }
+    else
+    {
+        iassert(entref.entnum < MAX_GENTITIES);
+        if (!g_entities[entref.entnum].client)
+            Scr_ObjectError(va("entity %i is not a player", entref.entnum), SCRIPTINSTANCE_SERVER);
+    }
+
+    // The original MP command validates the player and always returns zero.
+    Scr_AddInt(0, SCRIPTINSTANCE_SERVER);
 }
 
 void PlayerCmd_IsMeleeing(scr_entref_t entref)
@@ -1407,7 +1420,7 @@ void PlayerCmd_IsMeleeing(scr_entref_t entref)
 
     weaponstate_t weapState = pSelf->client->ps.weaponstate;
 
-    if (weapState == WEAPON_MELEE_FIRE || weapState == WEAPON_MELEE_END || weapState == WEAPON_OFFHAND_INIT)
+    if (weapState == WEAPON_MELEE_INIT || weapState == WEAPON_MELEE_FIRE || weapState == WEAPON_MELEE_END)
         return Scr_AddInt(1, SCRIPTINSTANCE_SERVER);
     else
         return Scr_AddInt(0, SCRIPTINSTANCE_SERVER);
@@ -3494,7 +3507,7 @@ void __cdecl PlayerCmd_hasAGrenadePulledBack(scr_entref_t entref)
     if ( !pSelf->client )
         Scr_Error("Entity is not a player", 0);
     weaponstate = pSelf->client->ps.weaponstate;
-    if ( weaponstate < 20 || weaponstate > 24 )
+    if ( weaponstate < WEAPON_OFFHAND_INIT || weaponstate > WEAPON_OFFHAND )
         Scr_AddInt(0, SCRIPTINSTANCE_SERVER);
     else
         Scr_AddInt(1, SCRIPTINSTANCE_SERVER);
@@ -4050,9 +4063,9 @@ void __cdecl PlayerCmd_finishPlayerDamage(scr_entref_t entref)
                 v7 = level.time + 500;
                 G_GetClientState(pSelf->s.number)->lastStandStartTime = v7;
                 if ( (pSelf->client->ps.eFlags & 0x300) != 0
-                    || pSelf->client->ps.weaponstate == 35
-                    || pSelf->client->ps.weaponstate == 36
-                    || pSelf->client->ps.weaponstate == 37 )
+                    || pSelf->client->ps.weaponstate == WEAPON_DEPLOYING
+                    || pSelf->client->ps.weaponstate == WEAPON_DEPLOYED
+                    || pSelf->client->ps.weaponstate == WEAPON_BREAKING_DOWN )
                 {
                     turret = &g_entities[pSelf->client->ps.viewlocked_entNum];
                     if ( turret->s.eType == 11 )
@@ -7019,7 +7032,7 @@ void __cdecl PlayerCmd_BeginLocationTypeSelection(scr_entref_t entref, locSel_t 
         }
     }
     pSelf->client->ps.locationSelectionType = selectionType;
-    radiusBits = (int)((float)(radiusa * 15.0) + 9.313225746154785e-10);
+    radiusBits = SnapFloatToInt((float)(radiusa * 15.0));
     if ( radiusBits >= 0x10
         && !Assert_MyHandler(
                     "C:\\projects_pc\\cod\\codsrc\\src\\game_mp\\g_client_script_cmd_mp.cpp",
@@ -8209,12 +8222,27 @@ void __cdecl PlayerCmd_isCarryingTurret(scr_entref_t entref)
     pSelf->client->ps.bCarryingTurret = Scr_GetInt(0, SCRIPTINSTANCE_SERVER) != 0;
 }
 
-// LWSS ADD
 void PlayerCmd_SetTurrentHint(scr_entref_t entref)
 {
-    iassert(0);
+    gentity_s *self;
+    if (entref.classnum)
+    {
+        Scr_ObjectError("not an entity", SCRIPTINSTANCE_SERVER);
+        self = 0;
+    }
+    else
+    {
+        iassert(entref.entnum < MAX_GENTITIES);
+        self = &g_entities[entref.entnum];
+        if (!self->client)
+            Scr_ObjectError(va("entity %i is not a player", entref.entnum), SCRIPTINSTANCE_SERVER);
+    }
+
+    if (Scr_GetInt(0, SCRIPTINSTANCE_SERVER))
+        self->client->ps.weapFlags &= ~0x800000;
+    else
+        self->client->ps.weapFlags |= 0x800000;
 }
-// LWSS END
 
 void __cdecl PlayerCmd_CanPlayerPlaceTurret(scr_entref_t entref)
 {
